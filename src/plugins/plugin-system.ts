@@ -5,6 +5,7 @@ class KindOfExtended {
   private plugins: Map<string, TypePlugin> = new Map();
   private customTypes: Map<string, TypeChecker> = new Map();
   private typeOrder: string[] = [];
+  private pluginTypes: Map<string, Map<string, TypeChecker>> = new Map();
 
   constructor() {
     // Bind the function to maintain proper context
@@ -34,18 +35,27 @@ class KindOfExtended {
       throw new Error(`Plugin "${plugin.name}" is already registered`);
     }
 
-    this.plugins.set(plugin.name, plugin);
-
-    // Register all types from the plugin
+    // Validate every type name before changing anything, so a conflict leaves the
+    // instance exactly as it was.
     const prefix = options.prefix || '';
-    for (const [typeName, checker] of Object.entries(plugin.types)) {
-      const fullTypeName = prefix + typeName;
-      if (this.customTypes.has(fullTypeName) && !options.override) {
-        throw new Error(`Type "${fullTypeName}" is already defined`);
+    const entries = Object.entries(plugin.types).map(
+      ([typeName, checker]) => [prefix + typeName, checker] as const
+    );
+    if (!options.override) {
+      for (const [fullTypeName] of entries) {
+        if (this.customTypes.has(fullTypeName)) {
+          throw new Error(`Type "${fullTypeName}" is already defined`);
+        }
       }
-      this.customTypes.set(fullTypeName, checker);
-      this.typeOrder.push(fullTypeName);
     }
+
+    this.plugins.set(plugin.name, plugin);
+    const registered = new Map<string, TypeChecker>();
+    for (const [fullTypeName, checker] of entries) {
+      this.setType(fullTypeName, checker);
+      registered.set(fullTypeName, checker);
+    }
+    this.pluginTypes.set(plugin.name, registered);
 
     // Call setup if provided
     if (plugin.setup) {
@@ -66,15 +76,18 @@ class KindOfExtended {
       plugin.teardown();
     }
 
-    // Remove all types from the plugin
-    for (const typeName of Object.keys(plugin.types)) {
-      this.customTypes.delete(typeName);
-      const index = this.typeOrder.indexOf(typeName);
-      if (index !== -1) {
-        this.typeOrder.splice(index, 1);
+    // Remove the types this plugin registered (under their prefixed names), unless
+    // another plugin or defineType() has since replaced them.
+    const registered = this.pluginTypes.get(pluginName);
+    if (registered) {
+      for (const [typeName, checker] of registered) {
+        if (this.customTypes.get(typeName) === checker) {
+          this.deleteType(typeName);
+        }
       }
     }
 
+    this.pluginTypes.delete(pluginName);
     this.plugins.delete(pluginName);
     return this;
   }
@@ -83,8 +96,7 @@ class KindOfExtended {
     if (this.customTypes.has(name)) {
       throw new Error(`Type "${name}" is already defined`);
     }
-    this.customTypes.set(name, checker);
-    this.typeOrder.push(name);
+    this.setType(name, checker);
     return this;
   }
 
@@ -92,12 +104,24 @@ class KindOfExtended {
     if (!this.customTypes.has(name)) {
       throw new Error(`Type "${name}" is not defined`);
     }
+    this.deleteType(name);
+    return this;
+  }
+
+  private setType(name: string, checker: TypeChecker): void {
+    if (this.customTypes.has(name)) {
+      this.deleteType(name);
+    }
+    this.customTypes.set(name, checker);
+    this.typeOrder.push(name);
+  }
+
+  private deleteType(name: string): void {
     this.customTypes.delete(name);
     const index = this.typeOrder.indexOf(name);
     if (index !== -1) {
       this.typeOrder.splice(index, 1);
     }
-    return this;
   }
 
   getCustomTypes(): Record<string, TypeChecker> {

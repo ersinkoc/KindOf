@@ -1,3 +1,4 @@
+import * as vm from 'vm';
 import { checkModernType, getTypedArrayType } from '../../src/core/modern-types';
 
 describe('Modern Types', () => {
@@ -5,7 +6,7 @@ describe('Modern Types', () => {
     test('detects promises', () => {
       expect(checkModernType(Promise.resolve(42))).toBe('promise');
       expect(checkModernType(Promise.reject().catch(() => {}))).toBe('promise');
-      expect(checkModernType({ then: () => {} })).toBe('promise');
+      expect(checkModernType({ then: () => {} })).toBeNull();
     });
 
     test('detects Maps', () => {
@@ -68,7 +69,10 @@ describe('Modern Types', () => {
         [Symbol.toStringTag]: 'Map'
       };
       
-      expect(checkModernType(crossRealmMap)).toBe('map');
+      // A prototype-only look-alike has no [[MapData]]; its methods would throw.
+      expect(checkModernType(crossRealmMap)).toBeNull();
+      // A real Map from another realm is detected.
+      expect(checkModernType(vm.runInNewContext('new Map()'))).toBe('map');
     });
   });
 

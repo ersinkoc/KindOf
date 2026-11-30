@@ -194,7 +194,8 @@ describe('Type Guards', () => {
 
     test('isPromise', () => {
       expect(guards.isPromise(Promise.resolve())).toBe(true);
-      expect(guards.isPromise({ then: () => {} })).toBe(true);
+      // A thenable is not a Promise (no catch/finally); see isThenable
+      expect(guards.isPromise({ then: () => {} })).toBe(false);
       expect(guards.isPromise({ then: 'not a function' })).toBe(false);
       expect(guards.isPromise(null)).toBe(false);
     });
@@ -393,8 +394,9 @@ describe('Type Guards', () => {
     });
 
     test('Node.js specific guards', () => {
-      const mockStream = { pipe: () => {} };
+      const mockStream = { pipe: () => {}, on: () => {} };
       expect(guards.isStream(mockStream)).toBe(true);
+      expect(guards.isStream({ pipe: () => {} })).toBe(false);
       
       const mockEventEmitter = {
         on: () => {},

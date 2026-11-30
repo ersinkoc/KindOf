@@ -1,6 +1,33 @@
 import { kindOfCore } from '../core/kind-of';
+import { unboxPrimitive } from '../core/brand';
 
-export function toString(value: unknown): string {
+const objectToString = Object.prototype.toString;
+
+/** String(value), falling back to the `[object X]` tag for values that cannot be converted. */
+function safeString(value: unknown): string {
+  try {
+    return String(value);
+  } catch {
+    try {
+      return objectToString.call(value);
+    } catch {
+      return '[object Object]';
+    }
+  }
+}
+
+function safeJson(value: unknown): string {
+  try {
+    const json = JSON.stringify(value);
+    return typeof json === 'string' ? json : safeString(value);
+  } catch {
+    // BigInt values, circular structures, throwing toJSON/getters.
+    return safeString(value);
+  }
+}
+
+export function toString(input: unknown): string {
+  const value = unboxPrimitive(input);
   const type = kindOfCore(value);
   
   switch (type) {
@@ -16,26 +43,24 @@ export function toString(value: unknown): string {
       return 'undefined';
     case 'null':
       return 'null';
-    case 'date':
-      return (value as Date).toISOString();
+    case 'date': {
+      const date = value as Date;
+      return Number.isNaN(date.getTime()) ? 'Invalid Date' : date.toISOString();
+    }
     case 'regexp':
       return (value as RegExp).toString();
     case 'function':
-      return (value as (...args: any[]) => any).toString();
+      return safeString(value);
     case 'array':
-      return JSON.stringify(value);
     case 'object':
-      try {
-        return JSON.stringify(value);
-      } catch {
-        return Object.prototype.toString.call(value);
-      }
+      return safeJson(value);
     default:
-      return String(value);
+      return safeString(value);
   }
 }
 
-export function toNumber(value: unknown): number | null {
+export function toNumber(input: unknown): number | null {
+  const value = unboxPrimitive(input);
   const type = kindOfCore(value);
   
   switch (type) {
@@ -55,14 +80,17 @@ export function toNumber(value: unknown): number | null {
         ? null 
         : bigIntValue;
     }
-    case 'date':
-      return (value as Date).getTime();
+    case 'date': {
+      const time = (value as Date).getTime();
+      return Number.isNaN(time) ? null : time;
+    }
     default:
       return null;
   }
 }
 
-export function toBoolean(value: unknown): boolean {
+export function toBoolean(input: unknown): boolean {
+  const value = unboxPrimitive(input);
   const type = kindOfCore(value);
   
   switch (type) {
@@ -86,7 +114,8 @@ export function toBoolean(value: unknown): boolean {
   }
 }
 
-export function toBigInt(value: unknown): bigint | null {
+export function toBigInt(input: unknown): bigint | null {
+  const value = unboxPrimitive(input);
   const type = kindOfCore(value);
   
   switch (type) {
@@ -110,7 +139,8 @@ export function toBigInt(value: unknown): bigint | null {
   }
 }
 
-export function toSymbol(value: unknown): symbol {
+export function toSymbol(input: unknown): symbol {
+  const value = unboxPrimitive(input);
   const type = kindOfCore(value);
   
   switch (type) {

@@ -2,10 +2,14 @@ export { toString, toNumber, toBoolean, toBigInt, toSymbol } from './to-primitiv
 export * from './to-complex';
 
 import { kindOfCore } from '../core/kind-of';
+import { unboxPrimitive } from '../core/brand';
 import type { TypeMap, TypeName } from '../types';
 import { toString, toNumber, toBoolean, toBigInt, toSymbol } from './to-primitive';
 
-export function coerceType<T extends TypeName>(value: unknown, targetType: T): TypeMap[T] | null {
+export function coerceType<T extends TypeName>(input: unknown, targetType: T): TypeMap[T] | null {
+  // Boxed primitives (new String('x')) are converted from their primitive value, so
+  // the result is always a real primitive for primitive targets.
+  const value = unboxPrimitive(input);
   const currentType = kindOfCore(value);
   
   if (currentType === targetType) {

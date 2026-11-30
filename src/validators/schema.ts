@@ -1,4 +1,4 @@
-import { kindOfCore } from '../core/kind-of';
+import { kindOfCore, matchesType, describeType } from '../core/kind-of';
 import type { ValidationResult, ValidationError, ValidationOptions, SchemaType } from '../types/schema';
 
 export function validateSchema(
@@ -30,8 +30,8 @@ function validateValue(
 ): void {
   if (typeof schema === 'string') {
     // Simple type check
-    const actualType = kindOfCore(value);
-    if (actualType !== schema) {
+    if (!matchesType(value, schema)) {
+      const actualType = describeType(value);
       errors.push({
         path: context.path || 'root',
         expected: schema,
@@ -77,39 +77,38 @@ function validateValue(
     const obj = value as Record<string, unknown>;
     const schemaObj = schema;
 
-    // Check required properties
-    if (!context.partial) {
-      for (const key of Object.keys(schemaObj)) {
-        if (!(key in obj)) {
+    // Every schema key is validated against the value read from the object, whether
+    // it is an own property, inherited, or a getter. A key that is not present at all
+    // is "missing" (unless `partial`).
+    for (const key of Object.keys(schemaObj)) {
+      const schemaValue = schemaObj[key];
+      if (schemaValue === undefined) continue;
+      const keyPath = context.path ? `${context.path}.${key}` : key;
+      if (!(key in obj)) {
+        if (!context.partial) {
           errors.push({
-            path: context.path ? `${context.path}.${key}` : key,
-            expected: typeof schemaObj[key] === 'string' ? schemaObj[key] : kindOfCore(schemaObj[key]),
+            path: keyPath,
+            expected: typeof schemaValue === 'string' ? schemaValue : kindOfCore(schemaValue),
             actual: 'undefined',
             message: `Missing required property "${key}"`,
           });
         }
+        continue;
       }
+      validateValue(obj[key], schemaValue, { ...context, path: keyPath }, errors);
     }
 
-    // Validate present properties
-    for (const key of Object.keys(obj)) {
-      if (key in schemaObj) {
-        const schemaValue = schemaObj[key];
-        if (schemaValue !== undefined) {
-          validateValue(
-            obj[key],
-            schemaValue,
-            { ...context, path: context.path ? `${context.path}.${key}` : key },
-            errors
-          );
+    // Unexpected own enumerable properties
+    if (context.strict) {
+      for (const key of Object.keys(obj)) {
+        if (!Object.prototype.hasOwnProperty.call(schemaObj, key)) {
+          errors.push({
+            path: context.path ? `${context.path}.${key}` : key,
+            expected: 'undefined',
+            actual: kindOfCore(obj[key]),
+            message: `Unexpected property "${key}"`,
+          });
         }
-      } else if (context.strict) {
-        errors.push({
-          path: context.path ? `${context.path}.${key}` : key,
-          expected: 'undefined',
-          actual: kindOfCore(obj[key]),
-          message: `Unexpected property "${key}"`,
-        });
       }
     }
   }

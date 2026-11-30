@@ -1,4 +1,5 @@
 import { kindOfCore } from '../core/kind-of';
+import { typedArrayName } from '../core/brand';
 
 export function toArray(value: unknown): unknown[] | null {
   const type = kindOfCore(value);
@@ -265,7 +266,7 @@ export function toTypedArray<T extends ArrayBufferView>(
     }
     default:
       // Check if it's already a typed array or ArrayBuffer view
-      if (type.includes('array') && ArrayBuffer.isView(value)) {
+      if (typedArrayName(value) !== undefined) {
         const source = value as any;
         const view = new TypedArrayConstructor(source.length);
         for (let i = 0; i < source.length; i++) {

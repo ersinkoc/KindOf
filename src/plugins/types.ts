@@ -10,7 +10,7 @@ export interface TypePlugin {
 
 export interface KindOfInstance {
   (value: unknown): string;
-  use(plugin: TypePlugin): this;
+  use(plugin: TypePlugin, options?: PluginOptions): this;
   unuse(pluginName: string): this;
   defineType(name: string, checker: TypeChecker): this;
   removeType(name: string): this;

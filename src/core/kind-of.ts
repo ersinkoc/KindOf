@@ -1,7 +1,6 @@
-import type { TypeName } from './constants';
 export type { TypeName } from './constants';
 import { getNativeType } from './native-types';
-import { checkModernType, getTypedArrayType } from './modern-types';
+import { typedArrayName } from './brand';
 
 
 export interface DetailedType {
@@ -18,57 +17,46 @@ export interface DetailedType {
 }
 
 let typeCache: WeakMap<object, string> | null = null;
-let cacheEnabled = true;
+let cacheEnabled = false;
 
 export function kindOfCore(value: unknown): string {
-  if (value === undefined) return 'undefined';
-  if (value === null) return 'null';
+  if (value === null || typeof value !== 'object') {
+    return getNativeType(value);
+  }
 
-  const primitiveType = getPrimitiveType(value);
-  if (primitiveType) return primitiveType;
-
-  if (typeof value === 'object' && cacheEnabled && typeCache) {
+  if (cacheEnabled && typeCache) {
     const cached = typeCache.get(value);
-    if (cached) return cached;
+    if (cached !== undefined) return cached;
   }
 
-  let type = getNativeType(value);
-  
-  if (!type || type === 'object') {
-    const modernType = checkModernType(value);
-    if (modernType) {
-      type = modernType;
-    } else {
-      const arrayType = getTypedArrayType(value);
-      if (arrayType) {
-        type = arrayType;
-      } else {
-        type = getCustomType(value) || type || ('object' as TypeName);
-      }
-    }
-  }
+  const type = getNativeType(value);
 
-  if (typeof value === 'object' && cacheEnabled && type) {
+  if (cacheEnabled) {
     if (!typeCache) typeCache = new WeakMap();
     typeCache.set(value, type);
   }
 
-  return type || 'object';
+  return type;
 }
 
+/**
+ * Coarse, `instanceof`-based detection: primitives, 'function', 'array', 'date',
+ * 'regexp', 'error', and 'object' for everything else. Use `kindOf` for exact,
+ * cross-realm results.
+ */
 export function fastKindOf(value: unknown): string {
-  if (value === undefined) return 'undefined';
+  const type = typeof value;
+  if (type !== 'object') return type;
   if (value === null) return 'null';
 
-  const primitiveType = typeof value;
-  if (primitiveType !== 'object' && primitiveType !== 'function') {
-    return primitiveType;
+  try {
+    if (Array.isArray(value)) return 'array';
+    if (value instanceof Date) return 'date';
+    if (value instanceof RegExp) return 'regexp';
+    if (value instanceof Error) return 'error';
+  } catch {
+    // Revoked proxy or throwing getPrototypeOf trap.
   }
-
-  if (Array.isArray(value)) return 'array';
-  if (value instanceof Date) return 'date';
-  if (value instanceof RegExp) return 'regexp';
-  if (value instanceof Error) return 'error';
 
   return 'object';
 }
@@ -84,51 +72,43 @@ export function kindOfMany(values: unknown[]): string[] {
 export function getDetailedType(value: unknown): DetailedType {
   const type = kindOfCore(value);
   const isPrimitive = value === null || (typeof value !== 'object' && typeof value !== 'function');
-  
+
   let constructor: string | null = null;
   let prototype: string | null = null;
   let isIterable = false;
-  let isAsync = false;
+  let isAsync = type === 'promise' || type === 'asyncfunction' || type === 'asyncgeneratorfunction';
   let customType: string | null = null;
   const metadata: Record<string, any> = {};
 
-  if (!isPrimitive && value !== null) {
+  if (!isPrimitive) {
     const obj = value as any;
-    
-    if (obj.constructor) {
-      constructor = obj.constructor.name || null;
-    }
-    
-    const proto = Object.getPrototypeOf(obj);
-    if (proto && proto.constructor) {
-      prototype = proto.constructor.name || null;
-    }
-    
-    isIterable = typeof obj[Symbol.iterator] === 'function';
-    isAsync = typeof obj[Symbol.asyncIterator] === 'function' ||
-              type === 'promise' ||
-              type === 'asyncfunction' ||
-              type === 'asyncgeneratorfunction';
 
-    // Safely access Symbol.toStringTag - getter might throw
-    try {
-      if (obj[Symbol.toStringTag]) {
-        customType = String(obj[Symbol.toStringTag]);
+    // Every property read below may run user code (getters, proxy traps) or hit a
+    // revoked proxy; a failing read leaves the corresponding field at its default.
+    constructor = attempt(() => functionName(obj.constructor), null);
+    prototype = attempt(() => {
+      const proto = Object.getPrototypeOf(obj);
+      return proto ? functionName(proto.constructor) : null;
+    }, null);
+    isIterable = attempt(() => typeof obj[Symbol.iterator] === 'function', false);
+    isAsync = isAsync || attempt(() => typeof obj[Symbol.asyncIterator] === 'function', false);
+    customType = attempt(() => {
+      const tag: unknown = obj[Symbol.toStringTag];
+      return typeof tag === 'string' && tag !== '' ? tag : null;
+    }, null);
+
+    attempt(() => {
+      if (type === 'array') {
+        metadata['length'] = obj.length;
+      } else if (type === 'map' || type === 'set') {
+        metadata['size'] = obj.size;
+      } else if (type === 'arraybuffer' || type === 'sharedarraybuffer') {
+        metadata['byteLength'] = obj.byteLength;
+      } else if (type === 'buffer' || typedArrayName(obj) !== undefined) {
+        metadata['byteLength'] = obj.byteLength;
+        metadata['length'] = obj.length;
       }
-    } catch {
-      // Ignore errors from toStringTag getter
-    }
-    
-    if (type === 'array') {
-      metadata['length'] = (obj).length;
-    } else if (type === 'map' || type === 'set') {
-      metadata['size'] = (obj).size;
-    } else if (type === 'arraybuffer' || type === 'sharedarraybuffer') {
-      metadata['byteLength'] = (obj).byteLength;
-    } else if (type.includes('array') && (obj).buffer) {
-      metadata['byteLength'] = (obj).byteLength;
-      metadata['length'] = (obj).length;
-    }
+    }, undefined);
   }
 
   return {
@@ -145,54 +125,34 @@ export function getDetailedType(value: unknown): DetailedType {
   };
 }
 
-function getPrimitiveType(value: unknown): string | null {
-  const type = typeof value;
-  switch (type) {
-    case 'boolean':
-    case 'number':
-    case 'string':
-    case 'symbol':
-    case 'bigint':
-      return type;
-    default:
-      return null;
-  }
-}
-
-function getCustomType(value: any): TypeName | null {
+function attempt<T>(read: () => T, fallback: T): T {
   try {
-    const toStringTag = value[Symbol.toStringTag];
-    if (typeof toStringTag === 'string') {
-      return toStringTag.toLowerCase() as TypeName;
-    }
-
-    if (value.constructor && value.constructor !== Object) {
-      const ctorName = value.constructor.name;
-      if (ctorName && ctorName !== 'Object') {
-        return ctorName.toLowerCase() as TypeName;
-      }
-    }
+    return read();
   } catch {
-    // Ignore errors from accessing properties
+    return fallback;
   }
-
-  return null;
 }
+
+function functionName(fn: unknown): string | null {
+  if (typeof fn !== 'function') return null;
+  const name: unknown = (fn as { name?: unknown }).name;
+  return typeof name === 'string' && name !== '' ? name : null;
+}
+
+const BUILT_IN_TYPES: ReadonlySet<string> = new Set([
+  'undefined', 'null', 'boolean', 'number', 'string', 'symbol', 'bigint',
+  'object', 'array', 'function', 'date', 'regexp', 'error',
+  'map', 'set', 'weakmap', 'weakset',
+  'int8array', 'uint8array', 'uint8clampedarray', 'int16array', 'uint16array',
+  'int32array', 'uint32array', 'float32array', 'float64array',
+  'bigint64array', 'biguint64array',
+  'promise', 'generatorfunction', 'asyncfunction', 'asyncgeneratorfunction',
+  'proxy', 'dataview', 'arraybuffer', 'sharedarraybuffer',
+  'arguments'
+]);
 
 function isBuiltInType(type: string): boolean {
-  const builtInTypes = new Set([
-    'undefined', 'null', 'boolean', 'number', 'string', 'symbol', 'bigint',
-    'object', 'array', 'function', 'date', 'regexp', 'error',
-    'map', 'set', 'weakmap', 'weakset',
-    'int8array', 'uint8array', 'uint8clampedarray', 'int16array', 'uint16array',
-    'int32array', 'uint32array', 'float32array', 'float64array',
-    'bigint64array', 'biguint64array',
-    'promise', 'generatorfunction', 'asyncfunction', 'asyncgeneratorfunction',
-    'proxy', 'dataview', 'arraybuffer', 'sharedarraybuffer',
-    'arguments'
-  ]);
-  
-  return builtInTypes.has(type);
+  return BUILT_IN_TYPES.has(type);
 }
 
 export function enableCache(): void {
@@ -209,4 +169,25 @@ export function clearCache(): void {
   if (typeCache) {
     typeCache = new WeakMap();
   }
+}
+const BOXABLE_TYPES: ReadonlySet<string> = new Set(['boolean', 'number', 'string', 'symbol', 'bigint']);
+
+/**
+ * `kindOf(value) === type`, except that boxed primitives (`new String('x')`) do not
+ * match the primitive type names. `kindOf` reports them as 'string' etc. for kind-of
+ * compatibility, but they are objects at runtime (`typeof` is 'object', and
+ * `new Boolean(false)` is truthy), so they must not narrow to `string`/`boolean`.
+ */
+export function matchesType(value: unknown, type: string): boolean {
+  const actual = kindOfCore(value);
+  if (actual !== type) return false;
+  return typeof value !== 'object' || value === null || !BOXABLE_TYPES.has(type);
+}
+
+/** Type name for error messages, marking boxed primitives. */
+export function describeType(value: unknown): string {
+  const actual = kindOfCore(value);
+  return typeof value === 'object' && value !== null && BOXABLE_TYPES.has(actual)
+    ? `${actual} object`
+    : actual;
 }

@@ -1,3 +1,5 @@
+import { Readable, PassThrough } from 'stream';
+import { EventEmitter } from 'events';
 import { getNativeType } from '../../src/core/native-types';
 
 describe('Native Types', () => {
@@ -41,24 +43,20 @@ describe('Native Types', () => {
         enumerable: false,
         configurable: true
       });
-      // Objects with custom toStringTag return 'object' from getNativeType
-      // The actual custom type detection happens in kindOfCore
-      expect(getNativeType(customObj)).toBe('object');
+      expect(getNativeType(customObj)).toBe('customtype');
     });
 
     test('detects objects with custom constructors', () => {
       class CustomConstructor {}
       const obj = new CustomConstructor();
-      // Custom constructor detection happens in kindOfCore, not getNativeType
-      expect(getNativeType(obj)).toBe('object');
+      expect(getNativeType(obj)).toBe('customconstructor');
     });
 
     test('detects objects with non-Object constructor', () => {
       function CustomFunc() {}
       const obj = Object.create(CustomFunc.prototype);
       obj.constructor = CustomFunc;
-      // Custom constructor detection happens in kindOfCore, not getNativeType
-      expect(getNativeType(obj)).toBe('object');
+      expect(getNativeType(obj)).toBe('customfunc');
     });
 
     test('handles objects with Object constructor', () => {
@@ -102,8 +100,9 @@ describe('Native Types', () => {
       // but passes Buffer.isBuffer(). This is a very rare edge case.
       if (typeof Buffer !== 'undefined') {
         const buffer = Buffer.from('test');
-        // Buffer is detected as 'uint8array' due to its toString tag
-        expect(getNativeType(buffer)).toBe('uint8array');
+        // Documented 'buffer' type (it used to be reported as 'uint8array')
+        expect(getNativeType(buffer)).toBe('buffer');
+        expect(getNativeType(new Uint8Array(1))).toBe('uint8array');
         
         // The actual line 62 path is hard to trigger in practice since real Buffers
         // have [object Uint8Array] tag, not [object Object]
@@ -272,46 +271,14 @@ describe('Native Types', () => {
       expect(getNativeType(args)).toBe('arguments');
     });
 
-    test.skip('detects Buffer (Node.js)', () => {
-      const mockBuffer = { type: 'Buffer' };
-      global.Buffer = {
-        isBuffer: (obj: any) => obj.type === 'Buffer'
-      } as any;
-      
-      // getNativeType checks Buffer.isBuffer for object types
-      expect(getNativeType(mockBuffer)).toBe('buffer');
-      
-      delete (global as any).Buffer;
-    });
-
-    test.skip('detects streams', () => {
-      const mockStream = {
-        pipe: () => {}
-      };
-      // Remove Buffer to trigger stream detection
-      const originalBuffer = global.Buffer;
-      delete (global as any).Buffer;
-      
-      // Stream detection works for objects with pipe method
-      expect(getNativeType(mockStream)).toBe('stream');
-      
-      global.Buffer = originalBuffer;
-    });
-
-    test.skip('detects event emitters', () => {
-      const mockEventEmitter = {
-        on: () => {},
-        emit: () => {},
-        removeListener: () => {}
-      };
-      // Remove Buffer to trigger EventEmitter detection
-      const originalBuffer = global.Buffer;
-      delete (global as any).Buffer;
-      
-      // EventEmitter detection works for objects with on, emit, and removeListener methods
-      expect(getNativeType(mockEventEmitter)).toBe('eventemitter');
-      
-      global.Buffer = originalBuffer;
+    test('detects Node.js streams and event emitters', () => {
+      expect(getNativeType(new Readable())).toBe('stream');
+      expect(getNativeType(new PassThrough())).toBe('stream');
+      expect(getNativeType(new EventEmitter())).toBe('eventemitter');
+      class MyEmitter extends EventEmitter {}
+      expect(getNativeType(new MyEmitter())).toBe('myemitter');
+      expect(getNativeType({ on() {}, emit() {}, removeListener() {} })).toBe('eventemitter');
+      expect(getNativeType({ pipe() {} })).toBe('object');
     });
 
     test('detects DOM elements', () => {
@@ -338,7 +305,7 @@ describe('Native Types', () => {
       if (typeof window !== 'undefined') {
         expect(getNativeType(window)).toBe('object');
       } else if (typeof global !== 'undefined') {
-        expect(getNativeType(global)).toBe('object');
+        expect(getNativeType(global)).toBe('global');
       } else {
         expect(getNativeType(globalThis)).toBe('object');
       }

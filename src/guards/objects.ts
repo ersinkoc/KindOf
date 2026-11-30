@@ -1,3 +1,15 @@
+import {
+  isDateObject,
+  isRegExpObject,
+  isErrorObject,
+  isPromiseObject,
+  isArgumentsObject,
+  isMapObject,
+  isSetObject,
+  getNodeUtilTypes,
+} from '../core/brand';
+import { getFunctionType, isNodeStream, isEventEmitterLike, isGlobalObject } from '../core/native-types';
+
 export function isObject(value: unknown): value is object {
   return value !== null && typeof value === 'object';
 }
@@ -10,16 +22,23 @@ export function isFunction(value: unknown): value is (...args: any[]) => any {
   return typeof value === 'function';
 }
 
+/** Real Date objects from any realm (including invalid dates; see `isValidDate`). */
 export function isDate(value: unknown): value is Date {
-  return value instanceof Date;
+  return isDateObject(value);
+}
+
+/** A real Date whose time value is not NaN. */
+export function isValidDate(value: unknown): value is Date {
+  return isDateObject(value) && !Number.isNaN(value.getTime());
 }
 
 export function isRegExp(value: unknown): value is RegExp {
-  return value instanceof RegExp;
+  return isRegExpObject(value);
 }
 
 export function isError(value: unknown): value is Error {
-  return value instanceof Error ||
+  return isErrorObject(value) ||
+    value instanceof Error ||
     (value !== null &&
       typeof value === 'object' &&
       'name' in value &&
@@ -27,16 +46,16 @@ export function isError(value: unknown): value is Error {
       'stack' in value);
 }
 
+/**
+ * Native promises (any realm). Plain thenables are not promises: they may lack
+ * `catch`/`finally`. Use `isThenable` to accept any object with a `then` method.
+ */
 export function isPromise<T = unknown>(value: unknown): value is Promise<T> {
-  return value instanceof Promise ||
-    (value !== null &&
-      typeof value === 'object' &&
-      'then' in value &&
-      typeof (value as { then?: unknown }).then === 'function');
+  return isPromiseObject(value);
 }
 
 export function isArguments(value: unknown): value is IArguments {
-  return Object.prototype.toString.call(value) === '[object Arguments]';
+  return isArgumentsObject(value);
 }
 
 export function isBuffer(value: unknown): value is Buffer {
@@ -62,7 +81,7 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
 export function isEmpty(value: unknown): boolean {
   if (value === null || value === undefined) return true;
   if (typeof value === 'string' || Array.isArray(value)) return value.length === 0;
-  if (value instanceof Map || value instanceof Set) return value.size === 0;
+  if (isMapObject(value) || isSetObject(value)) return value.size === 0;
   if (isPlainObject(value)) return Object.keys(value).length === 0;
   return false;
 }
@@ -112,32 +131,21 @@ export function isAsyncIterable<T = unknown>(value: unknown): value is AsyncIter
     typeof (value as any)[Symbol.asyncIterator] === 'function';
 }
 
+/**
+ * True when `new value()` is allowed (classes, ordinary and bound functions, native
+ * constructors). Arrow functions, methods, async and generator functions are not
+ * constructors. Decided by the engine without running `value`.
+ */
 export function isConstructor(value: unknown): value is new (...args: any[]) => any {
   if (typeof value !== 'function') return false;
-
-  // WARNING: This function has limitations:
-  // - Constructing the function may have side effects
-  // - Arrow functions cannot be constructors but this may not detect all cases
-  // - Some native constructors may throw
-
-  // Check for arrow functions (they cannot be constructors)
-  // Arrow functions don't have prototype property
-  if (!('prototype' in value)) {
+  try {
+    // Reflect.construct validates `newTarget` is a constructor before doing anything
+    // else; constructing Object with it only reads `value.prototype`.
+    Reflect.construct(Object, [], value);
+    return true;
+  } catch {
     return false;
   }
-
-  // Check constructor name as a heuristic
-  const name = value.constructor?.name;
-  if (name === 'Function' || name === 'GeneratorFunction') {
-    // Regular functions and generator functions can be constructors
-    // But we can't be 100% certain without calling new on them
-    // Return true as a best guess
-    return true;
-  }
-
-  // For other cases, we cannot reliably determine without side effects
-  // Return true if it has a prototype (likely a constructor)
-  return value.prototype !== undefined;
 }
 
 export function isThenable<T = unknown>(value: unknown): value is PromiseLike<T> {
@@ -172,115 +180,75 @@ export function isAsyncGenerator(value: unknown): value is AsyncGenerator {
 }
 
 export function isGeneratorFunction(value: unknown): value is GeneratorFunction {
-  if (typeof value !== 'function') return false;
-  const name = value.constructor?.name;
-  if (name === 'GeneratorFunction') return true;
-
-  // Fallback to toString check, but protect against functions where toString() may throw
-  try {
-    return /^function\s*\*/.test(value.toString());
-  } catch {
-    return false;
-  }
+  return typeof value === 'function' && getFunctionType(value as (...args: any[]) => any) === 'generatorfunction';
 }
 
 export function isAsyncFunction(value: unknown): value is (...args: any[]) => Promise<unknown> {
-  if (typeof value !== 'function') return false;
-  const name = value.constructor?.name;
-  if (name === 'AsyncFunction') return true;
-
-  // Fallback to toString check, but protect against functions where toString() may throw
-  try {
-    return /^async\s/.test(value.toString());
-  } catch {
-    return false;
-  }
+  return typeof value === 'function' && getFunctionType(value as (...args: any[]) => any) === 'asyncfunction';
 }
 
 export function isAsyncGeneratorFunction(value: unknown): value is (...args: any[]) => AsyncGenerator {
-  if (typeof value !== 'function') return false;
-  const name = value.constructor?.name;
-  if (name === 'AsyncGeneratorFunction') return true;
-
-  // Fallback to toString check, but protect against functions where toString() may throw
-  try {
-    return /^async\s*function\s*\*/.test(value.toString());
-  } catch {
-    return false;
-  }
+  return typeof value === 'function' && getFunctionType(value as (...args: any[]) => any) === 'asyncgeneratorfunction';
 }
 
+/**
+ * Proxy detection. Proxies are transparent by design, so this is only possible with
+ * engine support: on Node.js >= 20.16 / 22.3 it uses `util.types.isProxy` (loaded via
+ * `process.getBuiltinModule`). Everywhere else (browsers, older Node) it returns false.
+ * `kindOf` never reports 'proxy'; it reports the proxied value's type.
+ */
 export function isProxy(value: unknown): value is object {
-  // NOTE: There is no reliable way to detect Proxies in JavaScript
-  // as they are designed to be transparent. This function uses heuristics
-  // that may produce false positives/negatives.
-
-  if (typeof value !== 'object' && typeof value !== 'function') {
+  if (value === null || (typeof value !== 'object' && typeof value !== 'function')) {
     return false;
   }
-
-  if (value === null) {
-    return false;
-  }
-
-  try {
-    // Try using Object.prototype.toString - may return '[object Proxy]' in some engines
-    const tag = Object.prototype.toString.call(value);
-    if (tag === '[object Proxy]') {
-      return true;
-    }
-
-    // Check for explicit toStringTag set to 'Proxy'
-    const toStringTag = (value as any)[Symbol.toStringTag];
-    if (toStringTag === 'Proxy') {
-      return true;
-    }
-  } catch {
-    // Ignore errors
-  }
-
-  // Cannot reliably detect proxies - return false
-  return false;
+  const types = getNodeUtilTypes();
+  return !!types && typeof types.isProxy === 'function' && types.isProxy(value);
 }
 
-// Error type guards
+// Error type guards (cross-realm errors are matched by brand and constructor name)
+function isErrorOfKind(value: unknown, Ctor: new () => Error, name: string): boolean {
+  if (value instanceof Ctor) return true;
+  if (!isErrorObject(value) || value instanceof Error) return false;
+  try {
+    const ctor: unknown = (value as { constructor?: unknown }).constructor;
+    return typeof ctor === 'function' && (ctor as { name?: unknown }).name === name;
+  } catch {
+    return false;
+  }
+}
+
 export function isTypeError(value: unknown): value is TypeError {
-  return value instanceof TypeError;
+  return isErrorOfKind(value, TypeError, 'TypeError');
 }
 
 export function isRangeError(value: unknown): value is RangeError {
-  return value instanceof RangeError;
+  return isErrorOfKind(value, RangeError, 'RangeError');
 }
 
 export function isSyntaxError(value: unknown): value is SyntaxError {
-  return value instanceof SyntaxError;
+  return isErrorOfKind(value, SyntaxError, 'SyntaxError');
 }
 
 export function isReferenceError(value: unknown): value is ReferenceError {
-  return value instanceof ReferenceError;
+  return isErrorOfKind(value, ReferenceError, 'ReferenceError');
 }
 
 export function isEvalError(value: unknown): value is EvalError {
-  return value instanceof EvalError;
+  return isErrorOfKind(value, EvalError, 'EvalError');
 }
 
 export function isURIError(value: unknown): value is URIError {
-  return value instanceof URIError;
+  return isErrorOfKind(value, URIError, 'URIError');
 }
 
 // Node.js specific guards
+/** Node.js-style streams: event emitters with a `pipe` method (what `kindOf` reports as 'stream'). */
 export function isStream(value: unknown): value is NodeJS.ReadableStream | NodeJS.WritableStream {
-  return value !== null &&
-    typeof value === 'object' &&
-    typeof (value as any).pipe === 'function';
+  return isNodeStream(value);
 }
 
 export function isEventEmitter(value: unknown): value is NodeJS.EventEmitter {
-  return value !== null &&
-    typeof value === 'object' &&
-    typeof (value as any).on === 'function' &&
-    typeof (value as any).emit === 'function' &&
-    typeof (value as any).removeListener === 'function';
+  return isEventEmitterLike(value);
 }
 
 // DOM specific guards
@@ -301,9 +269,5 @@ export function isDocument(value: unknown): value is Document {
 }
 
 export function isGlobal(value: unknown): value is typeof globalThis {
-  if (typeof globalThis !== 'undefined' && value === globalThis) return true;
-  if (typeof global !== 'undefined' && value === global) return true;
-  if (typeof window !== 'undefined' && value === window) return true;
-  if (typeof self !== 'undefined' && value === self) return true;
-  return false;
+  return isGlobalObject(value);
 }

@@ -26,6 +26,10 @@ export interface ValidationWarning {
 
 export interface ValidationOptions {
   strict?: boolean;
+  /**
+   * @deprecated Has never had any effect: validation does not convert values.
+   * Use `coerceType` before validating instead.
+   */
   coerce?: boolean;
   partial?: boolean;
   path?: string;

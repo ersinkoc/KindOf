@@ -52,27 +52,13 @@
 
 ## 🎯 Ready to Publish
 
-The package is fully production-ready. To publish:
+Releases are published from GitHub Actions, not from a local machine:
 
-1. **Ensure you're logged in to npm:**
-   ```bash
-   npm login
-   ```
-
-2. **Run final checks:**
-   ```bash
-   npm run check:publish
-   ```
-
-3. **Publish to npm:**
-   ```bash
-   npm publish --access public
-   ```
-
-   Or use semantic-release for automated versioning:
-   ```bash
-   npm run release
-   ```
+1. Bump `version` in `package.json` (and `package-lock.json` via
+   `npm install --package-lock-only`), update `CHANGELOG.md`, commit and push.
+2. Locally, `npm run prepublishOnly` runs lint, typecheck, tests with coverage, the
+   build and the packed-archive check (`npm run test:package`).
+3. Run the **Publish to npm** workflow (`.github/workflows/publish.yml`) with the version.
 
 ## 🌟 Key Features Summary
 

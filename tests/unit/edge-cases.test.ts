@@ -22,40 +22,33 @@ describe('Edge Cases and Full Coverage', () => {
       expect(getNativeType(obj)).toBe('object');
     });
 
-    it.skip('should handle DOM elements when HTMLElement exists', () => {
-      class MockHTMLElement {}
-      global.HTMLElement = MockHTMLElement as any;
-      
-      const element = new MockHTMLElement();
-      expect(getNativeType(element)).toBe('element');
-      
-      delete (global as any).HTMLElement;
+    it('should handle DOM nodes when a DOM Node class exists', () => {
+      class MockNode { nodeType = 3; }
+      class MockElement extends MockNode { override nodeType = 1; }
+      class MockDocument extends MockNode { override nodeType = 9; }
+      (globalThis as any).Node = MockNode;
+      try {
+        expect(getNativeType(new MockElement())).toBe('element');
+        expect(getNativeType(new MockNode())).toBe('node');
+        expect(getNativeType(new MockDocument())).toBe('document');
+        // Not a Node instance: a user class named Node is not a DOM node
+        expect(getNativeType(new (class Node {})())).toBe('object');
+      } finally {
+        delete (globalThis as any).Node;
+      }
     });
 
-    it.skip('should handle DOM nodes when Node exists', () => {
-      class MockNode {}
-      global.Node = MockNode as any;
-      
-      const node = new MockNode();
-      expect(getNativeType(node)).toBe('node');
-      
-      delete (global as any).Node;
+    it('should not report DOM types without a DOM', () => {
+      class Element {}
+      expect(getNativeType(new Element())).toBe('object');
     });
 
-    it.skip('should handle global object variations', () => {
+    it('should handle global object variations', () => {
       expect(getNativeType(globalThis)).toBe('global');
-      
-      global.global = global;
-      expect(getNativeType(global)).toBe('global');
-      delete (global as any).global;
-      
-      global.window = global as any;
-      expect(getNativeType(global.window)).toBe('global');
-      delete (global as any).window;
-      
-      global.self = global as any;
-      expect(getNativeType(global.self)).toBe('global');
-      delete (global as any).self;
+      const fakeWindow: any = { [Symbol.toStringTag]: 'Window' };
+      expect(getNativeType(fakeWindow)).toBe('object');
+      fakeWindow.window = fakeWindow;
+      expect(getNativeType(fakeWindow)).toBe('window');
     });
   });
 
@@ -91,14 +84,15 @@ describe('Edge Cases and Full Coverage', () => {
       expect(checkModernType(problematicObj)).toBeNull();
     });
 
-    it('should detect proxy with descriptor heuristic', () => {
+    it('should not treat a Proxy toStringTag as a proxy', () => {
       const mockProxy = {};
       Object.defineProperty(mockProxy, Symbol.toStringTag, {
         value: 'Proxy',
         configurable: false
       });
       
-      expect(checkModernType(mockProxy)).toBe('proxy');
+      // A Symbol.toStringTag of 'Proxy' is not a proxy
+      expect(checkModernType(mockProxy)).toBeNull();
     });
   });
 

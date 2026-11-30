@@ -3,8 +3,8 @@
 [![npm version](https://img.shields.io/npm/v/@oxog/kindof.svg)](https://www.npmjs.com/package/@oxog/kindof)
 [![npm downloads](https://img.shields.io/npm/dm/@oxog/kindof.svg)](https://www.npmjs.com/package/@oxog/kindof)
 [![bundle size](https://img.shields.io/bundlephobia/minzip/@oxog/kindof.svg)](https://bundlephobia.com/package/@oxog/kindof)
-[![Build Status](https://github.com/ersinkoc/kindof/actions/workflows/ci.yml/badge.svg)](https://github.com/ersinkoc/kindof/actions)
-[![Test Coverage](https://img.shields.io/badge/coverage-96%2B%25-brightgreen.svg)](https://github.com/ersinkoc/kindof)
+[![Build Status](https://github.com/ersinkoc/KindOf/actions/workflows/ci.yml/badge.svg)](https://github.com/ersinkoc/KindOf/actions)
+[![Test Coverage](https://img.shields.io/badge/coverage-96%2B%25-brightgreen.svg)](https://github.com/ersinkoc/KindOf)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Ready-blue.svg)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -34,6 +34,15 @@ yarn add @oxog/kindof
 pnpm add @oxog/kindof
 ```
 
+Works with ESM (`import`), CommonJS (`require`) and TypeScript (including
+`moduleResolution: "NodeNext"`). Smaller entry points share the same implementation:
+
+```typescript
+import { isDate, isType } from '@oxog/kindof/guards';
+import { coerceType } from '@oxog/kindof/converters';
+import { validateSchema } from '@oxog/kindof/validators';
+```
+
 ## Quick Start
 
 ```typescript
@@ -48,9 +57,10 @@ kindOf(new Map());           // 'map'
 kindOf(async () => {});      // 'asyncfunction'
 kindOf(new Int32Array());    // 'int32array'
 
-// TypeScript support with type inference
+// TypeScript narrowing: use a guard (comparing kindOf()'s string does not narrow)
+import { isType } from '@oxog/kindof';
 const value: unknown = 'hello';
-if (kindOf(value) === 'string') {
+if (isType(value, 'string')) {
   // TypeScript knows value is string here
   console.log(value.toUpperCase());
 }
@@ -72,7 +82,32 @@ Detects all JavaScript types including:
 
 **Typed Arrays**: `int8array`, `uint8array`, `uint8clampedarray`, `int16array`, `uint16array`, `int32array`, `uint32array`, `float32array`, `float64array`, `bigint64array`, `biguint64array`
 
-**Special Types**: `arguments`, `buffer`, `stream`, `eventemitter`, `element`, `node`, `window`, `global`
+**Special Types**: `arguments`, `buffer`, `stream`, `eventemitter`, `element`, `node`, `document`, `window`, `global`
+
+Anything else is reported by its `Symbol.toStringTag` or constructor name in lower case
+(`new URL(...)` → `'url'`, `new (class Foo {})()` → `'foo'`), or `'object'`.
+
+### How detection works
+
+- **Brand checks, not look-alikes.** Built-ins are recognised by their internal slots
+  (e.g. `Date.prototype.getTime`, the `Map#size` getter), so values from other realms
+  (iframes, `vm` contexts) are detected, while `Object.create(Date.prototype)`,
+  `{ [Symbol.toStringTag]: 'Array' }` or `JSON.parse('{"constructor":{"name":"Date"}}')`
+  are plain `'object'`s. A custom tag or class name that matches a built-in type name
+  (e.g. a user `class Node {}`) is ignored for the same reason.
+- **Functions** are classified by their prototype (`async`, generator, async generator),
+  never by their source text.
+- **Boxed primitives** (`new String('x')`) are reported as `'string'` etc. for
+  kind-of compatibility, but `isType`, `assertType`, `ensureType` and `validateSchema`
+  do not accept them for primitive types, because they are objects at runtime.
+- **Promises**: native promises only. Plain thenables are `'object'` (use `isThenable`).
+- **Proxies** are transparent: `kindOf(new Proxy([], {}))` is `'array'`. `kindOf` never
+  returns `'proxy'`; `isProxy()` detects proxies on Node.js ≥ 20.16 / 22.3
+  (via `util.types.isProxy`) and returns `false` elsewhere.
+- **Buffers** are `'buffer'` (they are also `Uint8Array`s, so `isUint8Array(buf)` is true);
+  Node.js streams are `'stream'`; other emitters are `'eventemitter'` unless they have
+  their own class name.
+- `kindOf` never throws, including for revoked proxies and throwing getters.
 
 ### Type Guards
 
@@ -165,7 +200,8 @@ if (result.valid) {
 ```typescript
 import { fastKindOf } from '@oxog/kindof';
 
-// Ultra-fast detection for common types
+// Coarse, instanceof-based detection: primitives, 'function', 'array', 'date',
+// 'regexp', 'error', and 'object' for everything else (same realm only)
 fastKindOf('hello');    // 'string'
 fastKindOf(42);         // 'number'
 fastKindOf([]);         // 'array'
@@ -186,10 +222,14 @@ const types = kindOfMany(['hello', 42, [], {}]);
 ```typescript
 import { enableCache, disableCache, clearCache } from '@oxog/kindof';
 
-enableCache();  // Enable caching for better performance
+enableCache();  // Memoize results per object (off by default)
 disableCache(); // Disable caching
 clearCache();   // Clear the cache
 ```
+
+The cache is keyed by object identity, so a cached result does not change if the
+object is mutated later (e.g. `Object.setPrototypeOf`). Enable it only for objects
+whose shape does not change.
 
 ## API Reference
 
@@ -201,7 +241,8 @@ Main type detection function. Returns a string representing the type of the valu
 
 #### `fastKindOf(value: unknown): string`
 
-Fast type detection optimized for common primitive types and basic objects.
+Coarse detection: primitive types, `'function'`, `'array'`, `'date'`, `'regexp'`,
+`'error'`, and `'object'` for everything else. Uses `instanceof`, so it is same-realm only.
 
 #### `kindOfMany(values: unknown[]): string[]`
 
@@ -215,13 +256,21 @@ Returns comprehensive type information including metadata.
 
 All type guards follow the pattern `is{Type}(value: unknown): value is {Type}`.
 
-Examples: `isString`, `isNumber`, `isArray`, `isPromise`, `isMap`, etc.
+Examples: `isString`, `isNumber`, `isArray`, `isPromise`, `isMap`, `isValidDate`, etc.
+
+#### `isType(value, type)`, `assertType(value, type)`, `ensureType(value, type, fallback)`
+
+Generic guards for any type name; `isType(value, type)` is `kindOf(value) === type`
+except that boxed primitives do not match primitive type names.
 
 ### Validation
 
 #### `validateSchema(value: unknown, schema: SchemaType, options?: ValidationOptions): ValidationResult`
 
-Validates a value against a schema definition.
+Validates a value against a schema definition. Every schema key is checked against the
+value's property, whether own, inherited or a getter; with `strict` (the default) own
+enumerable keys not in the schema are errors; with `partial` missing keys are allowed.
+The `coerce` option is deprecated and has no effect.
 
 #### `createValidator(schema: SchemaType, options?: ValidationOptions): (value: unknown) => ValidationResult`
 
@@ -260,16 +309,11 @@ kindOf(42); // 'number'
 import { isNumber, validateSchema } from '@oxog/kindof';
 ```
 
-## Performance Benchmarks
+## Performance
 
-```
-@oxog/kindof vs alternatives:
-
-Primitive types:    3.2x faster than kind-of
-Objects:           2.8x faster than kind-of
-Arrays:            4.1x faster than kind-of
-Modern types:      5.2x faster than kind-of
-```
+Detection of primitives, arrays, plain objects and functions takes a few to a few dozen
+nanoseconds per call and does not depend on object or function size. Run
+`npm run benchmark` to measure on your machine.
 
 ## Browser Support
 
@@ -297,6 +341,5 @@ See [CHANGELOG.md](./CHANGELOG.md) for details.
 
 ## Support
 
-- 📚 [Documentation](https://github.com/ersinkoc/kindof/blob/main/docs/API.md)
-- 🐛 [Issue Tracker](https://github.com/ersinkoc/kindof/issues)
-- 💬 [Discussions](https://github.com/ersinkoc/kindof/discussions)
+- 🐛 [Issue Tracker](https://github.com/ersinkoc/KindOf/issues)
+- 💬 [Discussions](https://github.com/ersinkoc/KindOf/discussions)

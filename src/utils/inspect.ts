@@ -2,14 +2,17 @@ import { kindOfCore, getDetailedType } from '../core/kind-of';
 
 export interface InspectOptions {
   depth?: number;
+  /** Accepted for `util.inspect` compatibility; currently ignored (output is never colored). */
   colors?: boolean;
   showHidden?: boolean;
+  /** Accepted for `util.inspect` compatibility; currently ignored (proxies are shown as their target). */
   showProxy?: boolean;
   maxArrayLength?: number;
   maxStringLength?: number;
   breakLength?: number;
   compact?: boolean;
   sorted?: boolean;
+  /** Accepted for `util.inspect` compatibility; currently ignored (getters are always read). */
   getters?: boolean;
 }
 
@@ -37,14 +40,15 @@ function inspectValue(
   depth: number,
   seen: Set<any>
 ): string {
-  if (depth > options.depth) {
-    return '[Object]';
-  }
-
   if (value === null) return 'null';
   if (value === undefined) return 'undefined';
 
   const type = kindOfCore(value);
+
+  // Only nested objects are cut off at `depth`; primitives are always shown.
+  if (depth > options.depth && (typeof value === 'object' || typeof value === 'function')) {
+    return type === 'array' ? '[Array]' : '[Object]';
+  }
   
   if (type === 'string') {
     return inspectString(value as string, options);
@@ -62,32 +66,48 @@ function inspectValue(
   }
 
   try {
-    switch (type) {
-      case 'array':
-        return inspectArray(value as any[], options, depth, seen);
-      case 'object':
-        return inspectObject(value as Record<string, any>, options, depth, seen);
-      case 'function':
-        return inspectFunction(value as (...args: any[]) => any, options);
-      case 'date':
-        return inspectDate(value as Date, options);
-      case 'regexp':
-        return inspectRegExp(value as RegExp, options);
-      case 'error':
-        return inspectError(value as Error, options);
-      case 'map':
-        return inspectMap(value as Map<any, any>, options, depth, seen);
-      case 'set':
-        return inspectSet(value as Set<any>, options, depth, seen);
-      case 'promise':
-        return inspectPromise(value as Promise<any>, options);
-      default:
-        return inspectGeneric(value, type, options);
-    }
+    return inspectByType(value, type, options, depth, seen);
+  } catch {
+    // Revoked proxy, throwing ownKeys trap, ...
+    return `[${type}]`;
   } finally {
     if (typeof value === 'object' && value !== null) {
       seen.delete(value);
     }
+  }
+}
+
+function inspectByType(
+  value: unknown,
+  type: string,
+  options: Required<InspectOptions>,
+  depth: number,
+  seen: Set<any>
+): string {
+  switch (type) {
+    case 'array':
+      return inspectArray(value as any[], options, depth, seen);
+    case 'object':
+      return inspectObject(value as Record<string, any>, options, depth, seen);
+    case 'function':
+    case 'asyncfunction':
+    case 'generatorfunction':
+    case 'asyncgeneratorfunction':
+      return inspectFunction(value as (...args: any[]) => any, options);
+    case 'date':
+      return inspectDate(value as Date, options);
+    case 'regexp':
+      return inspectRegExp(value as RegExp, options);
+    case 'error':
+      return inspectError(value as Error, options);
+    case 'map':
+      return inspectMap(value as Map<any, any>, options, depth, seen);
+    case 'set':
+      return inspectSet(value as Set<any>, options, depth, seen);
+    case 'promise':
+      return inspectPromise(value as Promise<any>, options);
+    default:
+      return inspectGeneric(value, type, options);
   }
 }
 
@@ -159,7 +179,12 @@ function inspectObject(obj: Record<string, any>, options: Required<InspectOption
 }
 
 function inspectFunction(fn: (...args: any[]) => any, _options: Required<InspectOptions>): string {
-  const name = fn.name || 'anonymous';
+  let name = 'anonymous';
+  try {
+    if (typeof fn.name === 'string' && fn.name !== '') name = fn.name;
+  } catch {
+    // Throwing `name` getter
+  }
   const type = getDetailedType(fn);
   
   if (type.type === 'asyncfunction') {
@@ -174,7 +199,7 @@ function inspectFunction(fn: (...args: any[]) => any, _options: Required<Inspect
 }
 
 function inspectDate(date: Date, _options: Required<InspectOptions>): string {
-  return `${date.toISOString()}`;
+  return Number.isNaN(date.getTime()) ? 'Invalid Date' : date.toISOString();
 }
 
 function inspectRegExp(regex: RegExp, _options: Required<InspectOptions>): string {
@@ -230,8 +255,14 @@ function inspectPromise(_promise: Promise<any>, _options: Required<InspectOption
 }
 
 function inspectGeneric(value: any, type: string, _options: Required<InspectOptions>): string {
-  if (value && typeof value === 'object' && value.constructor) {
-    return `${value.constructor.name} {}`;
+  try {
+    const ctor: unknown = value && typeof value === 'object' ? value.constructor : undefined;
+    const name: unknown = typeof ctor === 'function' ? (ctor as { name?: unknown }).name : undefined;
+    if (typeof name === 'string' && name !== '') {
+      return `${name} {}`;
+    }
+  } catch {
+    // Throwing getter / revoked proxy
   }
   return `[${type}]`;
 }

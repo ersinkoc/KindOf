@@ -19,7 +19,9 @@ describe('Success Push Tests', () => {
     const deep = { a: { b: { c: 1 } } };
     expect(utils.inspect(deep, { depth: 0 })).toBe('{a: [Object]}');
     expect(utils.inspect(deep, { depth: 1 })).toBe('{a: {b: [Object]}}');
-    expect(utils.inspect(deep, { depth: 2 })).toBe('{a: {b: {c: [Object]}}}');
+    // Primitives are always shown; only nested objects are cut off at `depth`.
+    expect(utils.inspect(deep, { depth: 2 })).toBe('{a: {b: {c: 1}}}');
+    expect(utils.inspect([1, [2, [3]]], { depth: 0 })).toBe('[1, [Array]]');
   });
 
   test('fixes React plugin context behavior', () => {

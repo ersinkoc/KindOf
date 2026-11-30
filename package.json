@@ -1,66 +1,80 @@
 {
   "name": "@oxog/kindof",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Zero-dependency advanced type detection library with TypeScript support, plugin system, and 100% test coverage",
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./guards": {
-      "types": "./dist/guards/index.d.ts",
-      "import": "./dist/guards/index.mjs",
-      "require": "./dist/guards/index.cjs"
+      "import": {
+        "types": "./dist/guards/index.d.mts",
+        "default": "./dist/guards/index.mjs"
+      },
+      "require": {
+        "types": "./dist/guards/index.d.cts",
+        "default": "./dist/guards/index.cjs"
+      }
     },
     "./converters": {
-      "types": "./dist/converters/index.d.ts",
-      "import": "./dist/converters/index.mjs",
-      "require": "./dist/converters/index.cjs"
+      "import": {
+        "types": "./dist/converters/index.d.mts",
+        "default": "./dist/converters/index.mjs"
+      },
+      "require": {
+        "types": "./dist/converters/index.d.cts",
+        "default": "./dist/converters/index.cjs"
+      }
     },
     "./validators": {
-      "types": "./dist/validators/index.d.ts",
-      "import": "./dist/validators/index.mjs",
-      "require": "./dist/validators/index.cjs"
+      "import": {
+        "types": "./dist/validators/index.d.mts",
+        "default": "./dist/validators/index.mjs"
+      },
+      "require": {
+        "types": "./dist/validators/index.d.cts",
+        "default": "./dist/validators/index.cjs"
+      }
     },
-    "./plugins/*": {
-      "types": "./dist/plugins/*.d.ts",
-      "import": "./dist/plugins/*.mjs",
-      "require": "./dist/plugins/*.cjs"
-    }
+    "./package.json": "./package.json"
   },
   "sideEffects": false,
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "rollup -c",
+    "build": "rimraf dist && rollup -c",
     "test": "jest",
     "test:coverage": "jest --coverage",
     "test:watch": "jest --watch",
+    "test:package": "node scripts/check-package.mjs",
     "benchmark": "tsx scripts/benchmark.ts",
-    "lint": "eslint src tests --ext .ts,.tsx",
+    "lint": "eslint src tests --ext .ts,.tsx --max-warnings=0",
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\"",
-    "typecheck": "tsc --noEmit",
-    "prepublishOnly": "npm run clean && npm run lint && npm run typecheck && npm run test && npm run build && npm run check:publish",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "check": "npm run lint && npm run typecheck && npm run test:coverage",
     "clean": "rimraf dist coverage *.tgz",
-    "pretest": "npm run lint && npm run typecheck",
-    "check:publish": "node scripts/prepublish-check.js",
-    "publish:dry": "node scripts/publish.js --dry-run",
-    "publish:prod": "node scripts/publish.js",
-    "release": "semantic-release"
+    "prepublishOnly": "npm run check && npm run build && npm run test:package"
   },
   "engines": {
     "node": ">=14.0.0"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/ersinkoc/kindof.git"
+    "url": "git+https://github.com/ersinkoc/KindOf.git"
   },
   "keywords": [
     "type",
@@ -74,9 +88,9 @@
     "kind-of"
   ],
   "author": "Ersin Koç <ersin@ersinkoc.com>",
-  "homepage": "https://github.com/ersinkoc/kindof#readme",
+  "homepage": "https://github.com/ersinkoc/KindOf#readme",
   "bugs": {
-    "url": "https://github.com/ersinkoc/kindof/issues"
+    "url": "https://github.com/ersinkoc/KindOf/issues"
   },
   "license": "MIT",
   "devDependencies": {
@@ -93,7 +107,6 @@
     "rollup-plugin-dts": "^6.0.0",
     "rollup-plugin-esbuild": "^6.0.0",
     "rimraf": "^5.0.0",
-    "semantic-release": "^22.0.0",
     "tsx": "^4.0.0",
     "typescript": "^5.0.0"
   }
