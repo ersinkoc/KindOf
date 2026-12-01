@@ -25,6 +25,7 @@ describe('Complex Type Converters', () => {
     });
 
     test('handles arguments object', () => {
+      // eslint-disable-next-line prefer-rest-params -- builds a real arguments object to classify
       const args = (function(..._args: any[]) { return arguments; })(1, 2, 3);
       expect(toArray(args)).toEqual([1, 2, 3]);
     });
@@ -213,12 +214,7 @@ describe('Complex Type Converters', () => {
       const promise = toPromise(fn);
       expect(promise).toBeInstanceOf(Promise);
       
-      try {
-        await promise;
-        fail('Should have thrown');
-      } catch (error) {
-        expect(error).toBeInstanceOf(Error);
-      }
+      await expect(promise).rejects.toBeInstanceOf(Error);
     });
 
     test('wraps other values in resolved promise', async () => {

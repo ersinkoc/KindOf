@@ -122,7 +122,7 @@ export function toBigInt(input: unknown): bigint | null {
     case 'bigint':
       return value as bigint;
     case 'number':
-      if (Number.isInteger(value as number)) {
+      if (Number.isInteger(value)) {
         return BigInt(value as number);
       }
       return null;

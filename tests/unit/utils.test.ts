@@ -117,7 +117,7 @@ describe('Utils', () => {
       
       // Mock the internal metrics map to simulate a failure
       const originalGet = Map.prototype.get;
-      const mockGet = jest.fn().mockReturnValue(undefined);
+      const mockGet = vi.fn().mockReturnValue(undefined);
       
       // Replace the get method temporarily
       Object.defineProperty(testMonitor['metrics'], 'get', {

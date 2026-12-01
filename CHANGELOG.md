@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- The package is now `"type": "module"` and is built with tsup instead of rollup. The
+  JavaScript keeps its file names (`dist/**/index.mjs` for `import`,
+  `dist/**/index.cjs` for `require`, `dist/kindof.umd[.min].js` for script tags) and every
+  entry exposes the same exports (ESM, CommonJS and the UMD global `kindOf`). Code shared
+  by the entries lives in `dist/chunk-*.mjs` / `.cjs` (was `dist/chunks/`).
+- Declarations: `import` now uses `dist/**/index.d.ts` (was `.d.mts`) and `require`
+  `dist/**/index.d.cts`; the top-level `types` field points to `dist/index.d.cts`, and
+  `typesVersions` makes `/guards`, `/converters` and `/validators` resolve under
+  TypeScript's legacy `node10` resolution. The `.d.mts` files are no longer shipped.
+- `engines.node` is now `>=18` (was `>=14.0.0`), the oldest Node.js version CI tests;
+  npm only warns on older versions unless `engine-strict` is set.
+
+### Internal
+
+- Tooling: adopted oxog-standard. Tests run on vitest 4 instead of jest (every test kept,
+  coverage thresholds unchanged); lint is ESLint 10 with typescript-eslint
+  recommended-type-checked (the 1.x exemptions for `any` in `src` are kept); TypeScript
+  5.9 with the shared base config; managed CI and Trusted Publishing release workflows;
+  packed-archive checks with publint and Are The Types Wrong.
+- The CommonJS examples were renamed to `.cjs`.
+
 ## [1.1.0] - 2026-11-30
 
 This release also contains the fixes from the unpublished commits made after 1.0.0

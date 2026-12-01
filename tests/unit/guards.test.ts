@@ -202,6 +202,7 @@ describe('Type Guards', () => {
 
     test('isArguments', () => {
       function testFunc(..._args: any[]) {
+        // eslint-disable-next-line prefer-rest-params -- builds a real arguments object to classify
         return guards.isArguments(arguments);
       }
       expect(testFunc(1, 2, 3)).toBe(true);

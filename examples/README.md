@@ -11,7 +11,7 @@ examples/
 ├── browser/         # Browser environment examples
 ├── node/           # Node.js-specific examples
 ├── react/          # React integration examples
-└── demo.js         # Quick demo showcasing main features
+└── demo.cjs         # Quick demo showcasing main features
 ```
 
 ## Running the Examples
@@ -28,8 +28,8 @@ npm run build
 ### Basic Examples
 
 ```bash
-node examples/basic/index.js
-node examples/demo.js
+node examples/basic/index.cjs
+node examples/demo.cjs
 ```
 
 ### TypeScript Examples
@@ -45,8 +45,8 @@ Open `examples/browser/index.html` in your web browser. No build step required!
 ### Node.js Examples
 
 ```bash
-node examples/node/file-analyzer.js
-node examples/node/api-validator.js
+node examples/node/file-analyzer.cjs
+node examples/node/api-validator.cjs
 ```
 
 ### React Examples
@@ -55,7 +55,7 @@ Open `examples/react/index.html` in your web browser for the standalone version,
 
 ## What Each Example Demonstrates
 
-### basic/index.js
+### basic/index.cjs
 - Basic type detection for all JavaScript types
 - Fast mode for performance-critical code
 - Batch processing with `kindOfMany`
@@ -70,7 +70,7 @@ Open `examples/react/index.html` in your web browser for the standalone version,
 - Schema validation with TypeScript interfaces
 - Type conversion with type safety
 
-### demo.js
+### demo.cjs
 - Quick overview of all main features
 - Plugin system and custom type definitions
 - Schema validation
@@ -84,14 +84,14 @@ Open `examples/react/index.html` in your web browser for the standalone version,
 - Custom type definitions for URLs and emails
 - Live examples with visual feedback
 
-### node/file-analyzer.js
+### node/file-analyzer.cjs
 - File and directory analysis
 - Buffer and stream type detection
 - Node.js environment analysis
 - Colored terminal output
 - Recursive data structure analysis
 
-### node/api-validator.js
+### node/api-validator.cjs
 - Express-style middleware creation
 - Complex nested schema validation
 - Type coercion for API inputs

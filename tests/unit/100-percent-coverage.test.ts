@@ -1,5 +1,9 @@
 import { getNativeType } from '../../src/core/native-types';
 import { kindOf } from '../../src';
+import { createKindOfInstance } from '../../src/plugins';
+import { getTypeCategory } from '../../src/utils/helpers';
+import { PerformanceMonitor } from '../../src/utils/performance';
+import { inspect } from '../../src/utils/inspect';
 
 describe('100% Coverage Tests', () => {
   describe('Native Types Edge Cases', () => {
@@ -38,6 +42,7 @@ describe('100% Coverage Tests', () => {
     test('should handle arguments object detection', () => {
       // Line 66: arguments object detection
       function testFunction(..._args: any[]) {
+        // eslint-disable-next-line prefer-rest-params -- builds a real arguments object to classify
         const args = arguments;
         expect(getNativeType(args)).toBe('arguments');
       }
@@ -206,8 +211,6 @@ describe('100% Coverage Tests', () => {
 
   describe('Plugin System Edge Cases', () => {
     test('should handle plugin error conditions', () => {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const { createKindOfInstance } = require('../../src/plugins');
       const instance = createKindOfInstance();
       
       // Test duplicate plugin registration
@@ -245,8 +248,6 @@ describe('100% Coverage Tests', () => {
 
   describe('Utility Function Edge Cases', () => {
     test('should handle edge cases in helper functions', () => {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const { getTypeCategory } = require('../../src/utils/helpers');
       
       // Test special type categories
       expect(getTypeCategory('global')).toBe('special');
@@ -257,8 +258,6 @@ describe('100% Coverage Tests', () => {
 
   describe('Performance Monitor Edge Cases', () => {
     test('should handle performance monitor error cases', () => {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const { PerformanceMonitor } = require('../../src/utils/performance');
       const monitor = new PerformanceMonitor();
       
       // Test reset without operation
@@ -272,8 +271,6 @@ describe('100% Coverage Tests', () => {
 
   describe('Inspect Function Edge Cases', () => {
     test('should handle inspect edge cases', () => {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const { inspect } = require('../../src/utils/inspect');
       
       // Test with very deep object to trigger depth limit
       const deep = { a: { b: { c: { d: { e: 'deep' } } } } };

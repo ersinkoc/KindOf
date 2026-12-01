@@ -55,6 +55,7 @@ function inspectValue(
   }
   
   if (type === 'number' || type === 'boolean' || type === 'symbol' || type === 'bigint') {
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- only primitives get here
     return String(value);
   }
 

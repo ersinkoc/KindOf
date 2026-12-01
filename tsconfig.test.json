@@ -1,9 +1,12 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "rootDir": ".",
-    "noEmit": true,
-    "types": ["jest", "node"]
+    "lib": ["ES2022", "DOM"],
+    "types": ["node", "vitest/globals"],
+    // Tests index fixtures and plugin type maps they just built (61 sites); src keeps
+    // the check (npm run typecheck also runs tsc on tsconfig.json).
+    "noUncheckedIndexedAccess": false
   },
-  "include": ["src", "tests"]
+  "include": ["src", "tests", "vitest.config.ts", "tsup.config.ts"],
+  "exclude": ["tests/package"]
 }

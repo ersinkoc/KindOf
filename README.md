@@ -321,7 +321,7 @@ nanoseconds per call and does not depend on object or function size. Run
 - Firefox 60+
 - Safari 12+
 - Edge 18+
-- Node.js 14+
+- Node.js 18+
 
 ## Contributing
 

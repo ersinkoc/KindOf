@@ -36,7 +36,7 @@ import { getNativeType, getFunctionType } from '../../src/core/native-types';
 import { unboxPrimitive, isBoxedPrimitive, typedArrayName, isPromiseObject, safeTag, hasNoStringTag } from '../../src/core/brand';
 
 function args(..._rest: unknown[]): IArguments {
-  // eslint-disable-next-line prefer-rest-params
+  // eslint-disable-next-line prefer-rest-params -- builds a real arguments object to classify
   return arguments;
 }
 
@@ -367,31 +367,34 @@ describe('guards', () => {
     expect(guards.isProxy(null)).toBe(false);
   });
 
-  test('isProxy is false without process.getBuiltinModule', () => {
+  test('isProxy is false without process.getBuiltinModule', async () => {
     const original = Object.getOwnPropertyDescriptor(process, 'getBuiltinModule');
     Object.defineProperty(process, 'getBuiltinModule', { value: undefined, configurable: true, writable: true });
     try {
-      jest.isolateModules(() => {
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const isolated = require('../../src/guards/objects');
+      {
+        // A fresh module instance reads process.getBuiltinModule again
+        vi.resetModules();
+        const isolated = await import('../../src/guards/objects');
         expect(isolated.isProxy(new Proxy({}, {}))).toBe(false);
-      });
+      }
       Object.defineProperty(process, 'getBuiltinModule', {
         value: () => { throw new Error('blocked'); },
         configurable: true,
         writable: true,
       });
-      jest.isolateModules(() => {
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const isolated = require('../../src/guards/objects');
+      {
+        // A fresh module instance reads process.getBuiltinModule again
+        vi.resetModules();
+        const isolated = await import('../../src/guards/objects');
         expect(isolated.isProxy(new Proxy({}, {}))).toBe(false);
-      });
+      }
       Object.defineProperty(process, 'getBuiltinModule', { value: () => ({}), configurable: true, writable: true });
-      jest.isolateModules(() => {
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const isolated = require('../../src/guards/objects');
+      {
+        // A fresh module instance reads process.getBuiltinModule again
+        vi.resetModules();
+        const isolated = await import('../../src/guards/objects');
         expect(isolated.isProxy(new Proxy({}, {}))).toBe(false);
-      });
+      }
     } finally {
       if (original) Object.defineProperty(process, 'getBuiltinModule', original);
       else delete (process as any).getBuiltinModule;
@@ -635,7 +638,7 @@ describe('internal helpers', () => {
 
 describe('performance', () => {
   test('function detection does not depend on source size', () => {
-    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval -- creates a function from source on purpose
     const big = new Function(`let a = 0;\n${'a = a + 1;\n'.repeat(20000)} return a;`) as () => number;
     const start = performance.now();
     for (let i = 0; i < 20000; i++) kindOf(big);

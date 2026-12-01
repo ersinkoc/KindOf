@@ -5,6 +5,7 @@ describe('Modern Types', () => {
   describe('checkModernType', () => {
     test('detects promises', () => {
       expect(checkModernType(Promise.resolve(42))).toBe('promise');
+      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- any rejected promise will do
       expect(checkModernType(Promise.reject().catch(() => {}))).toBe('promise');
       expect(checkModernType({ then: () => {} })).toBeNull();
     });

@@ -30,7 +30,7 @@ export function coerceType<T extends TypeName>(input: unknown, targetType: T): T
     case 'undefined':
       return undefined as TypeMap[T];
     case 'null':
-      return null as TypeMap[T];
+      return null;
     case 'array':
       if (currentType === 'object' && value !== null) {
         const arr = Array.from(value as any);

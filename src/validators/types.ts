@@ -4,6 +4,7 @@ export interface SchemaObject {
   [key: string]: SchemaType;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- an interface (not a type alias) allows the recursive reference
 export interface SchemaArray extends Array<SchemaType> {}
 
 export interface ValidationResult {

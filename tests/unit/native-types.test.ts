@@ -115,6 +115,7 @@ describe('Native Types', () => {
     test('detects arguments object properly', () => {
       // Create a real arguments object
       function createArgs(..._args: any[]) {
+        // eslint-disable-next-line prefer-rest-params -- builds a real arguments object to classify
         return arguments;
       }
       
@@ -267,6 +268,7 @@ describe('Native Types', () => {
     });
 
     test('detects arguments object', () => {
+      // eslint-disable-next-line prefer-rest-params -- builds a real arguments object to classify
       const args = (function(..._args: any[]) { return arguments; })(1, 2, 3);
       expect(getNativeType(args)).toBe('arguments');
     });

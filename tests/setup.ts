@@ -125,5 +125,6 @@
     rejected: Promise.reject(new Error('rejected')).catch(() => {}),
     pending: new Promise(() => {}),
   },
+  // eslint-disable-next-line prefer-rest-params -- builds a real arguments object to classify
   arguments: (function(..._args: any[]) { return arguments; })(1, 2, 3),
 };

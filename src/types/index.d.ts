@@ -8,6 +8,7 @@ export interface TypeMap {
   'bigint': bigint;
   'object': object;
   'array': any[];
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type -- the 'function' kind covers every callable, like typeof
   'function': Function;
   'date': Date;
   'regexp': RegExp;
@@ -57,6 +58,7 @@ export type TypeString<T> =
   T extends symbol ? 'symbol' :
   T extends bigint ? 'bigint' :
   T extends any[] ? 'array' :
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type -- the 'function' kind covers every callable, like typeof
   T extends Function ? 'function' :
   T extends Date ? 'date' :
   T extends RegExp ? 'regexp' :
@@ -120,9 +122,13 @@ export interface AsyncGeneratorFunction {
 // Node.js type helpers (will be undefined in browser)
 declare global {
   namespace NodeJS {
+    // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- placeholder merged with @types/node when present
     interface ReadableStream {}
+    // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- placeholder merged with @types/node when present
     interface WritableStream {}
+    // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- placeholder merged with @types/node when present
     interface EventEmitter {}
   }
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- placeholder merged with @types/node when present
   interface Buffer {}
 }

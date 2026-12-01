@@ -103,6 +103,7 @@ describe('Core Type Detection', () => {
     // Modern types
     test('detects promise', () => {
       expect(kindOf(Promise.resolve())).toBe('promise');
+      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- any rejected promise will do
       expect(kindOf(Promise.reject().catch(() => {}))).toBe('promise');
       expect(kindOf(new Promise(() => {}))).toBe('promise');
     });
@@ -152,6 +153,7 @@ describe('Core Type Detection', () => {
 
     // Special
     test('detects arguments', () => {
+      // eslint-disable-next-line prefer-rest-params -- builds a real arguments object to classify
       const args = (function(..._args: any[]) { return arguments; })(1, 2, 3);
       expect(kindOf(args)).toBe('arguments');
     });

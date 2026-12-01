@@ -253,7 +253,7 @@ export function toTypedArray<T extends ArrayBufferView>(
     case 'arraybuffer':
       // For ArrayBuffer, we need a different constructor signature
       // Cast to any to work around TypeScript's constructor type limitations
-      return new (TypedArrayConstructor as any)(value as ArrayBuffer);
+      return new (TypedArrayConstructor as any)(value);
     case 'array': {
       const arr = value as number[];
       // Create typed array directly from length, then populate
