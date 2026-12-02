@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Internal
+- Every TypeScript example of the README runs as a test (`tests/readme/`), with a drift
+  guard that fails when a README example changes without the test and checks that every
+  name the README imports is exported by that entry point.
+
 ## [1.3.0] - 2026-12-02
 
 ### Changed
