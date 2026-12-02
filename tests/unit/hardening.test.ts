@@ -25,7 +25,11 @@ import {
   toSymbol,
   toArray,
   toObject,
+  toMap,
+  toSet,
+  toError,
   getTypeStats,
+  getTypeCategory,
   toTypedArray,
   toBuffer,
   toPromise,
@@ -687,5 +691,66 @@ describe('guards on revoked proxies and Object.prototype key names', () => {
     const stats = getTypeStats([ctor, ctor, proto]);
     expect(stats['constructor']).toBe(2);
     expect(Object.getOwnPropertyDescriptor(stats, '__proto__')?.value).toBe(1);
+  });
+});
+
+describe('converters, validateSchema, DOM guards and isError on unusual objects', () => {
+  test('converters and validateSchema treat a revoked proxy as an unreadable object', () => {
+    const obj = revokedProxy({});
+    const asArray = toArray(obj)!;
+    expect(asArray.length === 1 && asArray[0] === obj).toBe(true);
+    expect(toBoolean(obj)).toBe(false);
+    expect(toMap(obj)!.size).toBe(0);
+    expect(toSet(obj)!.size).toBe(0);
+    expect(toError(obj)!.message).toBe('[object Object]');
+    expect(getTypeCategory(obj as unknown as string)).toBe('special');
+    expect(validateSchema(obj, { a: 'string' }).errors).toEqual([
+      { path: 'root', expected: 'object', actual: 'object', message: 'Value could not be read (revoked proxy or throwing trap)' },
+    ]);
+    expect(validateSchema(revokedProxy([]), ['number']).valid).toBe(false);
+    const getter = Object.defineProperty({}, 'a', { get() { throw new Error('boom'); }, enumerable: true });
+    expect(validateSchema(getter, { a: 'string' }).errors[0]).toMatchObject({ path: 'a', actual: 'unreadable' });
+  });
+
+  test('DOM guards return false for revoked proxies', () => {
+    const g = globalThis as Record<string, unknown>;
+    const names = ['Element', 'Node', 'Window', 'Document'];
+    const saved = names.map((n) => [n, Object.getOwnPropertyDescriptor(g, n)] as const);
+    class FakeNode {}
+    Object.assign(g, { Node: FakeNode, Element: class extends FakeNode {}, Document: class extends FakeNode {}, Window: class {} });
+    try {
+      const proxy = revokedProxy({});
+      expect([guards.isElement(proxy), guards.isNode(proxy), guards.isWindow(proxy), guards.isDocument(proxy)]).toEqual([false, false, false, false]);
+      expect(guards.isNode(new FakeNode())).toBe(true);
+    } finally {
+      for (const [n, d] of saved) {
+        if (d) Object.defineProperty(g, n, d);
+        else delete g[n];
+      }
+    }
+  });
+
+  test('isError accepts real errors only, like kindOf', () => {
+    expect(guards.isError({ name: 'Error', message: 'x', stack: 'Error: x' })).toBe(false);
+    expect(guards.isError(Object.create(Error.prototype))).toBe(false);
+    expect(guards.isError(vm.runInNewContext('new TypeError("x")'))).toBe(true);
+    expect(guards.isError(tagged(new Error('x'), 'X'))).toBe(true);
+    expect(guards.isError(new DOMException('x'))).toBe(true);
+  });
+
+  test('isError without Error.isError (older engines)', async () => {
+    const native = Object.getOwnPropertyDescriptor(Error, 'isError');
+    delete (Error as { isError?: unknown }).isError;
+    try {
+      vi.resetModules();
+      const fresh = await import('../../src/guards');
+      expect(fresh.isError(Object.create(Error.prototype))).toBe(false);
+      expect(fresh.isError({ name: 'Error', message: 'x', stack: 'Error: x' })).toBe(false);
+      expect(fresh.isError(tagged(new Error('x'), 'X'))).toBe(true);
+      expect(fresh.isError(vm.runInNewContext('new RangeError("x")'))).toBe(true);
+    } finally {
+      if (native) Object.defineProperty(Error, 'isError', native);
+      vi.resetModules();
+    }
   });
 });

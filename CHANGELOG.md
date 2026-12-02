@@ -7,7 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **`isError` now agrees with `kindOf`: only real Error objects are errors.** It used to
+  accept any object with `name`, `message` and `stack` properties and anything inheriting
+  from `Error.prototype` (`Object.create(Error.prototype)`), which `kindOf` reports as
+  `'object'`. Real errors from any realm, subclasses, `AggregateError` and errors whose
+  `Symbol.toStringTag` is overridden (such as `DOMException`) are still errors; the last
+  group is recognised across realms where `Error.isError` exists and in the same realm
+  elsewhere. Code that relied on duck typing should check the properties itself.
+
 ### Fixed
+- `toArray`, `toBoolean`, `toMap`, `toSet`, `toError` and `validateSchema` threw a
+  `TypeError` for revoked proxies (and proxies whose traps throw). They now treat such a
+  value as an object without readable properties: `toArray` → `[value]`, `toBoolean` →
+  `false`, `toMap`/`toSet` → empty, `toError` → `Error('[object Object]')`, and
+  `validateSchema` reports `Value could not be read (revoked proxy or throwing trap)`
+  instead of throwing. A property getter that throws is reported as an error for that
+  property. `getTypeCategory` returns `'special'` for a non-string argument instead of
+  throwing.
+- `isElement`, `isNode`, `isWindow` and `isDocument` threw for revoked proxies in browsers
+  (where the DOM constructors exist). They now return `false`.
 - Type guards threw a `TypeError` for revoked proxies (and for proxies whose traps throw)
   although `kindOf` never throws: `isArray`, `isPlainObject`, `isEmpty`, `isEmptyArray`,
   `isEmptyObject`, `isError`, `isTypeError` and the other error guards, `isBuffer`,

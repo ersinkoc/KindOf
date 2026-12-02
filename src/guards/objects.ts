@@ -52,14 +52,21 @@ export function isRegExp(value: unknown): value is RegExp {
   return isRegExpObject(value);
 }
 
+const nativeIsError = (Error as { isError?: (value: unknown) => boolean }).isError;
+
+/**
+ * Real Error objects from any realm, including subclasses. Like `kindOf`, it checks
+ * the internal error brand, so plain look-alikes (`{ name, message, stack }`,
+ * `Object.create(Error.prototype)`) are not errors. Errors whose `Symbol.toStringTag`
+ * is overridden (e.g. `DOMException`) are errors too; on engines without
+ * `Error.isError` those are recognised in the same realm only.
+ */
 export function isError(value: unknown): value is Error {
-  return safely(() => isErrorObject(value) ||
-    value instanceof Error ||
-    (value !== null &&
-      typeof value === 'object' &&
-      'name' in value &&
-      'message' in value &&
-      'stack' in value));
+  if (isErrorObject(value)) return true;
+  if (value === null || typeof value !== 'object') return false;
+  return safely(() => typeof nativeIsError === 'function'
+    ? nativeIsError(value)
+    : value instanceof Error && Object.prototype.hasOwnProperty.call(value, 'stack'));
 }
 
 /**
@@ -270,20 +277,21 @@ export function isEventEmitter(value: unknown): value is NodeJS.EventEmitter {
 }
 
 // DOM specific guards
+// instanceof runs getPrototypeOf, which throws for revoked proxies
 export function isElement(value: unknown): value is Element {
-  return typeof Element !== 'undefined' && value instanceof Element;
+  return typeof Element !== 'undefined' && safely(() => value instanceof Element);
 }
 
 export function isNode(value: unknown): value is Node {
-  return typeof Node !== 'undefined' && value instanceof Node;
+  return typeof Node !== 'undefined' && safely(() => value instanceof Node);
 }
 
 export function isWindow(value: unknown): value is Window {
-  return typeof Window !== 'undefined' && value instanceof Window;
+  return typeof Window !== 'undefined' && safely(() => value instanceof Window);
 }
 
 export function isDocument(value: unknown): value is Document {
-  return typeof Document !== 'undefined' && value instanceof Document;
+  return typeof Document !== 'undefined' && safely(() => value instanceof Document);
 }
 
 export function isGlobal(value: unknown): value is typeof globalThis {

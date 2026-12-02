@@ -41,7 +41,7 @@ function validateValue(
     }
   } else if (Array.isArray(schema)) {
     // Array schema
-    if (!Array.isArray(value)) {
+    if (!isArrayValue(value)) {
       errors.push({
         path: context.path || 'root',
         expected: 'array',
@@ -77,6 +77,20 @@ function validateValue(
     const obj = value as Record<string, unknown>;
     const schemaObj = schema;
 
+    // A revoked proxy (or a throwing ownKeys trap) cannot be validated at all
+    let ownKeys: string[];
+    try {
+      ownKeys = Object.keys(obj);
+    } catch {
+      errors.push({
+        path: context.path || 'root',
+        expected: 'object',
+        actual: kindOfCore(value),
+        message: 'Value could not be read (revoked proxy or throwing trap)',
+      });
+      return;
+    }
+
     // Every schema key is validated against the value read from the object, whether
     // it is an own property, inherited, or a getter. A key that is not present at all
     // is "missing" (unless `partial`).
@@ -84,7 +98,21 @@ function validateValue(
       const schemaValue = schemaObj[key];
       if (schemaValue === undefined) continue;
       const keyPath = context.path ? `${context.path}.${key}` : key;
-      if (!(key in obj)) {
+      let present: boolean;
+      let item: unknown;
+      try {
+        present = key in obj;
+        item = present ? obj[key] : undefined;
+      } catch {
+        errors.push({
+          path: keyPath,
+          expected: typeof schemaValue === 'string' ? schemaValue : kindOfCore(schemaValue),
+          actual: 'unreadable',
+          message: `Property "${key}" could not be read`,
+        });
+        continue;
+      }
+      if (!present) {
         if (!context.partial) {
           errors.push({
             path: keyPath,
@@ -95,22 +123,40 @@ function validateValue(
         }
         continue;
       }
-      validateValue(obj[key], schemaValue, { ...context, path: keyPath }, errors);
+      validateValue(item, schemaValue, { ...context, path: keyPath }, errors);
     }
 
     // Unexpected own enumerable properties
     if (context.strict) {
-      for (const key of Object.keys(obj)) {
+      for (const key of ownKeys) {
         if (!Object.prototype.hasOwnProperty.call(schemaObj, key)) {
           errors.push({
             path: context.path ? `${context.path}.${key}` : key,
             expected: 'undefined',
-            actual: kindOfCore(obj[key]),
+            actual: kindOfCore(readProperty(obj, key)),
             message: `Unexpected property "${key}"`,
           });
         }
       }
     }
+  }
+}
+
+/** Array.isArray that is false (not a throw) for revoked proxies. */
+function isArrayValue(value: unknown): value is unknown[] {
+  try {
+    return Array.isArray(value);
+  } catch {
+    return false;
+  }
+}
+
+/** Property read for error reporting; a throwing getter reads as undefined. */
+function readProperty(obj: Record<string, unknown>, key: string): unknown {
+  try {
+    return obj[key];
+  } catch {
+    return undefined;
   }
 }
 

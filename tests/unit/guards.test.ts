@@ -188,7 +188,8 @@ describe('Type Guards', () => {
     test('isError', () => {
       expect(guards.isError(new Error())).toBe(true);
       expect(guards.isError(new TypeError())).toBe(true);
-      expect(guards.isError({ name: 'Error', message: 'test', stack: 'stack' })).toBe(true);
+      // Look-alikes are not errors (kindOf reports them as 'object')
+      expect(guards.isError({ name: 'Error', message: 'test', stack: 'stack' })).toBe(false);
       expect(guards.isError('error')).toBe(false);
     });
 

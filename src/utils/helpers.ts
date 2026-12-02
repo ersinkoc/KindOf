@@ -18,6 +18,9 @@ export function isValidType(type: string): boolean {
 }
 
 export function getTypeCategory(type: string): string {
+  // A type name is expected; anything else (e.g. a value passed by mistake) is 'special'
+  if (typeof type !== 'string') return 'special';
+
   if (['undefined', 'null', 'boolean', 'number', 'string', 'symbol', 'bigint'].includes(type)) {
     return 'primitive';
   }

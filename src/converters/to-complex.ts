@@ -1,6 +1,27 @@
 import { kindOfCore } from '../core/kind-of';
 import { typedArrayName } from '../core/brand';
 
+/**
+ * Reads from a value that may be a revoked proxy or have throwing traps/getters;
+ * an unreadable value gives `fallback` (as if it had no properties).
+ */
+function readOr<T>(read: () => T, fallback: T): T {
+  try {
+    return read();
+  } catch {
+    return fallback;
+  }
+}
+
+/** String(value) that never throws (revoked proxy, throwing toString). */
+function safeString(value: unknown): string {
+  try {
+    return String(value);
+  } catch {
+    return '[object Object]';
+  }
+}
+
 export function toArray(value: unknown): unknown[] | null {
   const type = kindOfCore(value);
   
@@ -19,7 +40,7 @@ export function toArray(value: unknown): unknown[] | null {
     case 'undefined':
       return [];
     default:
-      if (value !== null && typeof value === 'object' && 'length' in value) {
+      if (value !== null && typeof value === 'object' && readOr(() => 'length' in value, false)) {
         return Array.from(value as ArrayLike<unknown>);
       }
       return [value];
@@ -83,7 +104,7 @@ export function toMap(value: unknown): Map<unknown, unknown> | null {
     case 'object': {
       const obj = value as Record<string, unknown>;
       const map = new Map<unknown, unknown>();
-      for (const [key, val] of Object.entries(obj)) {
+      for (const [key, val] of readOr(() => Object.entries(obj), [])) {
         map.set(key, val);
       }
       return map;
@@ -123,7 +144,7 @@ export function toSet(value: unknown): Set<unknown> | null {
     case 'map':
       return new Set((value as Map<unknown, unknown>).values());
     case 'object':
-      return new Set(Object.values(value as Record<string, unknown>));
+      return new Set(readOr(() => Object.values(value as Record<string, unknown>), []));
     default:
       return value !== null && value !== undefined ? new Set([value]) : new Set();
   }
@@ -173,13 +194,15 @@ export function toError(value: unknown): Error | null {
       return value as Error;
     case 'string':
       return new Error(value as string);
-    case 'object':
-      if (value && typeof value === 'object' && 'message' in value) {
-        return new Error(String((value as any).message));
-      }
-      return new Error(String(value));
+    case 'object': {
+      const message = readOr(
+        () => (value && typeof value === 'object' && 'message' in value ? { value: (value as any).message as unknown } : null),
+        null
+      );
+      return new Error(safeString(message ? message.value : value));
+    }
     default:
-      return new Error(String(value));
+      return new Error(safeString(value));
   }
 }
 

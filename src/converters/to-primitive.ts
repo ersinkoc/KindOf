@@ -108,7 +108,11 @@ export function toBoolean(input: unknown): boolean {
     case 'array':
       return (value as any[]).length > 0;
     case 'object':
-      return Object.keys(value as object).length > 0;
+      try {
+        return Object.keys(value as object).length > 0;
+      } catch {
+        return false; // revoked proxy / throwing ownKeys trap: no readable keys
+      }
     default:
       return !!value;
   }
