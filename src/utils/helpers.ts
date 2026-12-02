@@ -80,14 +80,16 @@ export function groupByType(values: unknown[]): Map<string, unknown[]> {
 }
 
 export function getTypeStats(values: unknown[]): Record<string, number> {
-  const stats: Record<string, number> = {};
-  
+  // Counted in a Map: custom type names such as 'constructor' or '__proto__' are
+  // keys of Object.prototype. Object.fromEntries creates own data properties for them.
+  const counts = new Map<string, number>();
+
   for (const value of values) {
     const type = kindOfCore(value);
-    stats[type] = (stats[type] || 0) + 1;
+    counts.set(type, (counts.get(type) ?? 0) + 1);
   }
-  
-  return stats;
+
+  return Object.fromEntries(counts);
 }
 
 export function filterByType<T>(values: unknown[], type: string): T[] {

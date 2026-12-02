@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Type guards threw a `TypeError` for revoked proxies (and for proxies whose traps throw)
+  although `kindOf` never throws: `isArray`, `isPlainObject`, `isEmpty`, `isEmptyArray`,
+  `isEmptyObject`, `isError`, `isTypeError` and the other error guards, `isBuffer`,
+  `hasLength`, `hasSize`, `isArrayLike`, `isIterable`, `isAsyncIterable`, `isThenable`,
+  `isObservable`, `isGenerator` and `isAsyncGenerator`. They now return `false`.
+- `toObject(map)` assigned a `'__proto__'` key with `=`, which replaced the result's
+  prototype with the entry's value (its properties then showed through as inherited
+  ones) and dropped the key. The key is now an own property like every other key.
+- `getTypeStats` miscounted type names that are `Object.prototype` keys (a custom
+  `Symbol.toStringTag` or class name `constructor` gave
+  `'function Object() { [native code] }1'`, and `__proto__` was not counted). Counts are
+  now plain numbers for every type name.
+
 ## [1.2.0] - 2026-12-02
 
 ### Changed

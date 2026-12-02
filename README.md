@@ -107,7 +107,8 @@ Anything else is reported by its `Symbol.toStringTag` or constructor name in low
 - **Buffers** are `'buffer'` (they are also `Uint8Array`s, so `isUint8Array(buf)` is true);
   Node.js streams are `'stream'`; other emitters are `'eventemitter'` unless they have
   their own class name.
-- `kindOf` never throws, including for revoked proxies and throwing getters.
+- `kindOf` never throws, including for revoked proxies and throwing getters; the `is*`/`has*`
+  guards return `false` for them.
 
 ### Type Guards
 

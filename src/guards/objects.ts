@@ -10,12 +10,28 @@ import {
 } from '../core/brand';
 import { getFunctionType, isNodeStream, isEventEmitterLike, isGlobalObject } from '../core/native-types';
 
+/**
+ * Runs a guard's checks. Revoked proxies, throwing proxy traps and throwing getters
+ * make a guard return false instead of throwing (as `kindOf` never throws).
+ */
+function safely(check: () => boolean): boolean {
+  try {
+    return check();
+  } catch {
+    return false;
+  }
+}
+
 export function isObject(value: unknown): value is object {
   return value !== null && typeof value === 'object';
 }
 
 export function isArray<T = unknown>(value: unknown): value is T[] {
-  return Array.isArray(value);
+  try {
+    return Array.isArray(value);
+  } catch {
+    return false; // revoked proxy
+  }
 }
 
 export function isFunction(value: unknown): value is (...args: any[]) => any {
@@ -37,13 +53,13 @@ export function isRegExp(value: unknown): value is RegExp {
 }
 
 export function isError(value: unknown): value is Error {
-  return isErrorObject(value) ||
+  return safely(() => isErrorObject(value) ||
     value instanceof Error ||
     (value !== null &&
       typeof value === 'object' &&
       'name' in value &&
       'message' in value &&
-      'stack' in value);
+      'stack' in value));
 }
 
 /**
@@ -59,76 +75,80 @@ export function isArguments(value: unknown): value is IArguments {
 }
 
 export function isBuffer(value: unknown): value is Buffer {
-  return typeof Buffer !== 'undefined' &&
+  return safely(() => typeof Buffer !== 'undefined' &&
     value !== null &&
     typeof value === 'object' &&
     'isBuffer' in Buffer &&
-    (Buffer as typeof Buffer & { isBuffer: (obj: unknown) => boolean }).isBuffer(value);
+    (Buffer as typeof Buffer & { isBuffer: (obj: unknown) => boolean }).isBuffer(value));
 }
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (!isObject(value)) return false;
-  
-  const proto = Object.getPrototypeOf(value);
-  if (proto === null) return true;
-  
-  const Ctor = Object.prototype.hasOwnProperty.call(proto, 'constructor') && proto.constructor;
-  return typeof Ctor === 'function' &&
-    Ctor instanceof Ctor &&
-    Function.prototype.toString.call(Ctor) === Function.prototype.toString.call(Object);
+
+  return safely(() => {
+    const proto: unknown = Object.getPrototypeOf(value);
+    if (proto === null) return true;
+
+    const Ctor: unknown = Object.prototype.hasOwnProperty.call(proto, 'constructor') && (proto as { constructor: unknown }).constructor;
+    return typeof Ctor === 'function' &&
+      Ctor instanceof Ctor &&
+      Function.prototype.toString.call(Ctor) === Function.prototype.toString.call(Object);
+  });
 }
 
 export function isEmpty(value: unknown): boolean {
   if (value === null || value === undefined) return true;
-  if (typeof value === 'string' || Array.isArray(value)) return value.length === 0;
-  if (isMapObject(value) || isSetObject(value)) return value.size === 0;
-  if (isPlainObject(value)) return Object.keys(value).length === 0;
-  return false;
+  return safely(() => {
+    if (typeof value === 'string' || Array.isArray(value)) return value.length === 0;
+    if (isMapObject(value) || isSetObject(value)) return value.size === 0;
+    if (isPlainObject(value)) return Object.keys(value).length === 0;
+    return false;
+  });
 }
 
 export function isEmptyArray(value: unknown): value is [] {
-  return Array.isArray(value) && value.length === 0;
+  return isArray(value) && value.length === 0;
 }
 
 export function isEmptyObject(value: unknown): value is Record<string, never> {
-  return isPlainObject(value) && Object.keys(value).length === 0;
+  return isPlainObject(value) && safely(() => Object.keys(value).length === 0);
 }
 
 export function hasLength(value: unknown): value is { length: number } {
-  return value !== null &&
+  return safely(() => value !== null &&
     value !== undefined &&
     (typeof value === 'object' || typeof value === 'string') &&
     (typeof value === 'string' || 'length' in value) &&
-    typeof (value as any).length === 'number';
+    typeof (value as any).length === 'number');
 }
 
 export function hasSize(value: unknown): value is { size: number } {
-  return value !== null &&
+  return safely(() => value !== null &&
     value !== undefined &&
     typeof value === 'object' &&
     'size' in value &&
-    typeof (value as any).size === 'number';
+    typeof (value as any).size === 'number');
 }
 
 export function isArrayLike<T = unknown>(value: unknown): value is ArrayLike<T> {
-  return value !== null &&
+  return safely(() => value !== null &&
     value !== undefined &&
     typeof value !== 'function' &&
     hasLength(value) &&
     (value as any).length >= 0 &&
-    (value as any).length <= Number.MAX_SAFE_INTEGER;
+    (value as any).length <= Number.MAX_SAFE_INTEGER);
 }
 
 export function isIterable<T = unknown>(value: unknown): value is Iterable<T> {
-  return value !== null &&
+  return safely(() => value !== null &&
     value !== undefined &&
-    typeof (value as any)[Symbol.iterator] === 'function';
+    typeof (value as any)[Symbol.iterator] === 'function');
 }
 
 export function isAsyncIterable<T = unknown>(value: unknown): value is AsyncIterable<T> {
-  return value !== null &&
+  return safely(() => value !== null &&
     value !== undefined &&
-    typeof (value as any)[Symbol.asyncIterator] === 'function';
+    typeof (value as any)[Symbol.asyncIterator] === 'function');
 }
 
 /**
@@ -149,34 +169,34 @@ export function isConstructor(value: unknown): value is new (...args: any[]) => 
 }
 
 export function isThenable<T = unknown>(value: unknown): value is PromiseLike<T> {
-  return value !== null &&
+  return safely(() => value !== null &&
     (typeof value === 'object' || typeof value === 'function') &&
     'then' in value &&
-    typeof (value as any).then === 'function';
+    typeof (value as any).then === 'function');
 }
 
 export function isObservable(value: unknown): value is { subscribe: (...args: any[]) => any } {
-  return value !== null &&
+  return safely(() => value !== null &&
     typeof value === 'object' &&
     'subscribe' in value &&
-    typeof (value as any).subscribe === 'function';
+    typeof (value as any).subscribe === 'function');
 }
 
 export function isGenerator(value: unknown): value is Generator {
-  return value !== null &&
+  return safely(() => value !== null &&
     typeof value === 'object' &&
     typeof (value as any).next === 'function' &&
     typeof (value as any).throw === 'function' &&
-    typeof (value as any).return === 'function';
+    typeof (value as any).return === 'function');
 }
 
 export function isAsyncGenerator(value: unknown): value is AsyncGenerator {
-  return value !== null &&
+  return safely(() => value !== null &&
     typeof value === 'object' &&
     typeof (value as any).next === 'function' &&
     typeof (value as any).throw === 'function' &&
     typeof (value as any).return === 'function' &&
-    isAsyncIterable(value);
+    isAsyncIterable(value));
 }
 
 export function isGeneratorFunction(value: unknown): value is GeneratorFunction {
@@ -207,14 +227,12 @@ export function isProxy(value: unknown): value is object {
 
 // Error type guards (cross-realm errors are matched by brand and constructor name)
 function isErrorOfKind(value: unknown, Ctor: new () => Error, name: string): boolean {
-  if (value instanceof Ctor) return true;
-  if (!isErrorObject(value) || value instanceof Error) return false;
-  try {
+  return safely(() => {
+    if (value instanceof Ctor) return true;
+    if (!isErrorObject(value) || value instanceof Error) return false;
     const ctor: unknown = (value as { constructor?: unknown }).constructor;
     return typeof ctor === 'function' && (ctor as { name?: unknown }).name === name;
-  } catch {
-    return false;
-  }
+  });
 }
 
 export function isTypeError(value: unknown): value is TypeError {

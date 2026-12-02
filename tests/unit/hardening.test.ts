@@ -24,6 +24,8 @@ import {
   toBigInt,
   toSymbol,
   toArray,
+  toObject,
+  getTypeStats,
   toTypedArray,
   toBuffer,
   toPromise,
@@ -652,5 +654,38 @@ describe('performance', () => {
       for (const value of values) kindOf(value);
     }
     expect(performance.now() - start).toBeLessThan(1500);
+  });
+});
+
+describe('guards on revoked proxies and Object.prototype key names', () => {
+  test('is*/has* guards return false for revoked proxies instead of throwing', () => {
+    const names = [
+      'isArray', 'isError', 'isBuffer', 'isPlainObject', 'isEmpty', 'isEmptyArray', 'isEmptyObject',
+      'hasLength', 'hasSize', 'isArrayLike', 'isIterable', 'isAsyncIterable', 'isThenable',
+      'isObservable', 'isGenerator', 'isAsyncGenerator', 'isTypeError', 'isRangeError',
+      'isSyntaxError', 'isReferenceError', 'isEvalError', 'isURIError',
+    ] as const;
+    const table = guards as unknown as Record<string, (value: unknown) => boolean>;
+    for (const value of [revokedProxy({}), revokedProxy([]), revokedProxy(function () {})]) {
+      for (const name of names) {
+        expect(table[name](value)).toBe(false);
+      }
+    }
+  });
+
+  test('toObject keeps a "__proto__" Map key as an own property', () => {
+    const payload = { isAdmin: true };
+    const obj = toObject(new Map<string, unknown>([['__proto__', payload], ['b', 2]]))!;
+    expect(Object.getPrototypeOf(obj)).toBe(Object.prototype);
+    expect(Object.keys(obj)).toEqual(['__proto__', 'b']);
+    expect((obj as { isAdmin?: unknown }).isAdmin).toBeUndefined();
+  });
+
+  test('getTypeStats counts type names such as "constructor" and "__proto__"', () => {
+    const ctor = tagged({}, 'constructor');
+    const proto = tagged({}, '__proto__');
+    const stats = getTypeStats([ctor, ctor, proto]);
+    expect(stats['constructor']).toBe(2);
+    expect(Object.getOwnPropertyDescriptor(stats, '__proto__')?.value).toBe(1);
   });
 });

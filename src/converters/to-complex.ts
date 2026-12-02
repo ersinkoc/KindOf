@@ -44,7 +44,8 @@ export function toObject(value: unknown): Record<string, unknown> | null {
       const map = value as Map<unknown, unknown>;
       const obj: Record<string, unknown> = {};
       for (const [key, val] of map) {
-        obj[String(key)] = val;
+        // defineProperty, so a "__proto__" key stays data instead of replacing the prototype
+        Object.defineProperty(obj, String(key), { value: val, writable: true, enumerable: true, configurable: true });
       }
       return obj;
     }
