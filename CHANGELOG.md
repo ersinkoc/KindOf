@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
 ### Changed
 - **`isError` now agrees with `kindOf`: only real Error objects are errors.** It used to
   accept any object with `name`, `message` and `stack` properties and anything inheriting
