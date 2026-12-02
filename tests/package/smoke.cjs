@@ -8,7 +8,10 @@ const pkg = require('@oxog/kindof/package.json');
 
 assert.equal(root.default, root.kindOf);
 assert.equal(root.kindOf([]), 'array');
-assert.equal(root.fastKindOf(() => {}), 'function');
+assert.equal(
+  root.fastKindOf(() => {}),
+  'function',
+);
 assert.equal(root.kindOf(new (require('node:stream').Readable)()), 'stream');
 
 // Subpath entries share one implementation (and one cache) with the root entry

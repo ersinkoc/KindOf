@@ -39,13 +39,16 @@ const weakMapHas = WeakMap.prototype.has as AnyFunction;
 const weakSetHas = WeakSet.prototype.has as AnyFunction;
 const arrayBufferByteLength = getter(ArrayBuffer.prototype, 'byteLength');
 const sharedArrayBufferByteLength =
-  typeof SharedArrayBuffer === 'function' ? getter(SharedArrayBuffer.prototype, 'byteLength') : undefined;
+  typeof SharedArrayBuffer === 'function'
+    ? getter(SharedArrayBuffer.prototype, 'byteLength')
+    : undefined;
 // `buffer` (unlike `byteLength`) does not throw for a DataView over a detached buffer.
 const dataViewBuffer = getter(DataView.prototype, 'buffer');
 // %TypedArray%.prototype[@@toStringTag] returns the element type name for typed arrays
 // and undefined for everything else, without throwing.
 const typedArrayTag = getter(Object.getPrototypeOf(Int8Array.prototype) as object, toStringTag);
-const bigIntValueOf = typeof BigInt === 'function' ? (BigInt.prototype.valueOf as AnyFunction) : undefined;
+const bigIntValueOf =
+  typeof BigInt === 'function' ? (BigInt.prototype.valueOf as AnyFunction) : undefined;
 const symbolValueOf = Symbol.prototype.valueOf as AnyFunction;
 const stringValueOf = String.prototype.valueOf as AnyFunction;
 const numberValueOf = Number.prototype.valueOf as AnyFunction;
@@ -149,9 +152,11 @@ export function isPromiseObject(value: unknown): value is Promise<unknown> {
   if (!isObjectLike(value)) return false;
   try {
     if (value instanceof Promise) return true;
-    return safeTag(value) === '[object Promise]' &&
+    return (
+      safeTag(value) === '[object Promise]' &&
       !hasOwn.call(value, toStringTag) &&
-      typeof (value as { then?: unknown }).then === 'function';
+      typeof (value as { then?: unknown }).then === 'function'
+    );
   } catch {
     return false;
   }
@@ -201,7 +206,8 @@ export function getNodeUtilTypes(): NodeUtilTypes | null {
   if (utilTypes === undefined) {
     utilTypes = null;
     try {
-      const proc = (globalThis as { process?: { getBuiltinModule?: (id: string) => unknown } }).process;
+      const proc = (globalThis as { process?: { getBuiltinModule?: (id: string) => unknown } })
+        .process;
       if (proc && typeof proc.getBuiltinModule === 'function') {
         const util = proc.getBuiltinModule('node:util') as { types?: NodeUtilTypes } | undefined;
         utilTypes = util && util.types ? util.types : null;

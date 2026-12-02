@@ -6,17 +6,17 @@ describe('Schema Validation', () => {
     test('validates primitive types', () => {
       expect(validateSchema('hello', 'string')).toEqual({
         valid: true,
-        errors: []
+        errors: [],
       });
 
       expect(validateSchema(42, 'number')).toEqual({
         valid: true,
-        errors: []
+        errors: [],
       });
 
       expect(validateSchema(true, 'boolean')).toEqual({
         valid: true,
-        errors: []
+        errors: [],
       });
     });
 
@@ -28,7 +28,7 @@ describe('Schema Validation', () => {
         path: 'root',
         expected: 'number',
         actual: 'string',
-        message: 'Expected type "number" but got "string"'
+        message: 'Expected type "number" but got "string"',
       });
     });
 
@@ -42,7 +42,7 @@ describe('Schema Validation', () => {
     test('rejects non-arrays when array schema is expected', () => {
       // Test lines 45-51: when value is not array but schema expects array
       const schema: SchemaType = ['string'];
-      
+
       // Test with various non-array values
       const nonArrayValues = [
         { value: 'not an array', expected: 'array', actual: 'string' },
@@ -50,9 +50,9 @@ describe('Schema Validation', () => {
         { value: {}, expected: 'array', actual: 'object' },
         { value: null, expected: 'array', actual: 'null' },
         { value: undefined, expected: 'array', actual: 'undefined' },
-        { value: true, expected: 'array', actual: 'boolean' }
+        { value: true, expected: 'array', actual: 'boolean' },
       ];
-      
+
       nonArrayValues.forEach(({ value, expected, actual }) => {
         const result = validateSchema(value, schema);
         expect(result.valid).toBe(false);
@@ -61,7 +61,7 @@ describe('Schema Validation', () => {
           path: 'root',
           expected: expected,
           actual: actual,
-          message: `Expected array but got "${actual}"`
+          message: `Expected array but got "${actual}"`,
         });
       });
     });
@@ -74,7 +74,7 @@ describe('Schema Validation', () => {
       expect(result.errors[0]).toMatchObject({
         path: '[0]',
         expected: 'number',
-        actual: 'string'
+        actual: 'string',
       });
     });
 
@@ -82,13 +82,16 @@ describe('Schema Validation', () => {
       const schema: SchemaType = {
         name: 'string',
         age: 'number',
-        active: 'boolean'
+        active: 'boolean',
       };
-      const result = validateSchema({
-        name: 'John',
-        age: 30,
-        active: true
-      }, schema);
+      const result = validateSchema(
+        {
+          name: 'John',
+          age: 30,
+          active: true,
+        },
+        schema,
+      );
       expect(result.valid).toBe(true);
       expect(result.errors).toHaveLength(0);
     });
@@ -96,7 +99,7 @@ describe('Schema Validation', () => {
     test('reports missing required properties', () => {
       const schema: SchemaType = {
         name: 'string',
-        age: 'number'
+        age: 'number',
       };
       const result = validateSchema({ name: 'John' }, schema);
       expect(result.valid).toBe(false);
@@ -105,36 +108,44 @@ describe('Schema Validation', () => {
         path: 'age',
         expected: 'number',
         actual: 'undefined',
-        message: 'Missing required property "age"'
+        message: 'Missing required property "age"',
       });
     });
 
     test('reports unexpected properties in strict mode', () => {
       const schema: SchemaType = {
-        name: 'string'
+        name: 'string',
       };
-      const result = validateSchema({
-        name: 'John',
-        age: 30
-      }, schema, { strict: true });
+      const result = validateSchema(
+        {
+          name: 'John',
+          age: 30,
+        },
+        schema,
+        { strict: true },
+      );
       expect(result.valid).toBe(false);
       expect(result.errors).toHaveLength(1);
       expect(result.errors[0]).toMatchObject({
         path: 'age',
         expected: 'undefined',
         actual: 'number',
-        message: 'Unexpected property "age"'
+        message: 'Unexpected property "age"',
       });
     });
 
     test('allows unexpected properties in non-strict mode', () => {
       const schema: SchemaType = {
-        name: 'string'
+        name: 'string',
       };
-      const result = validateSchema({
-        name: 'John',
-        age: 30
-      }, schema, { strict: false });
+      const result = validateSchema(
+        {
+          name: 'John',
+          age: 30,
+        },
+        schema,
+        { strict: false },
+      );
       expect(result.valid).toBe(true);
       expect(result.errors).toHaveLength(0);
     });
@@ -142,7 +153,7 @@ describe('Schema Validation', () => {
     test('supports partial validation', () => {
       const schema: SchemaType = {
         name: 'string',
-        age: 'number'
+        age: 'number',
       };
       const result = validateSchema({ name: 'John' }, schema, { partial: true });
       expect(result.valid).toBe(true);
@@ -153,15 +164,18 @@ describe('Schema Validation', () => {
       const schema: SchemaType = {
         user: {
           name: 'string',
-          age: 'number'
-        }
+          age: 'number',
+        },
       };
-      const result = validateSchema({
-        user: {
-          name: 'John',
-          age: 30
-        }
-      }, schema);
+      const result = validateSchema(
+        {
+          user: {
+            name: 'John',
+            age: 30,
+          },
+        },
+        schema,
+      );
       expect(result.valid).toBe(true);
       expect(result.errors).toHaveLength(0);
     });
@@ -170,56 +184,69 @@ describe('Schema Validation', () => {
       const schema: SchemaType = {
         user: {
           name: 'string',
-          age: 'number'
-        }
+          age: 'number',
+        },
       };
-      const result = validateSchema({
-        user: {
-          name: 'John',
-          age: 'not a number'
-        }
-      }, schema);
+      const result = validateSchema(
+        {
+          user: {
+            name: 'John',
+            age: 'not a number',
+          },
+        },
+        schema,
+      );
       expect(result.valid).toBe(false);
       expect(result.errors).toHaveLength(1);
       expect(result.errors[0]).toMatchObject({
         path: 'user.age',
         expected: 'number',
-        actual: 'string'
+        actual: 'string',
       });
     });
 
     test('validates array of objects', () => {
-      const schema: SchemaType = [{
-        name: 'string',
-        age: 'number'
-      }];
-      const result = validateSchema([
-        { name: 'John', age: 30 },
-        { name: 'Jane', age: 25 }
-      ], schema);
+      const schema: SchemaType = [
+        {
+          name: 'string',
+          age: 'number',
+        },
+      ];
+      const result = validateSchema(
+        [
+          { name: 'John', age: 30 },
+          { name: 'Jane', age: 25 },
+        ],
+        schema,
+      );
       expect(result.valid).toBe(true);
       expect(result.errors).toHaveLength(0);
     });
 
     test('reports complex nested errors', () => {
       const schema: SchemaType = {
-        users: [{
-          name: 'string',
-          age: 'number'
-        }]
-      };
-      const result = validateSchema({
         users: [
-          { name: 'John', age: 30 },
-          { name: 'Jane', age: 'not a number' }
-        ]
-      }, schema);
+          {
+            name: 'string',
+            age: 'number',
+          },
+        ],
+      };
+      const result = validateSchema(
+        {
+          users: [
+            { name: 'John', age: 30 },
+            { name: 'Jane', age: 'not a number' },
+          ],
+        },
+        schema,
+      );
       expect(result.valid).toBe(false);
       expect(result.errors).toHaveLength(1);
       expect(result.errors[0]).toMatchObject({
         path: 'users[1].age',
         expected: 'number',
-        actual: 'string'
+        actual: 'string',
       });
     });
   });
@@ -228,7 +255,7 @@ describe('Schema Validation', () => {
     test('creates reusable validator', () => {
       const validator = createValidator({
         name: 'string',
-        age: 'number'
+        age: 'number',
       });
 
       const result1 = validator({ name: 'John', age: 30 });
@@ -239,10 +266,13 @@ describe('Schema Validation', () => {
     });
 
     test('validator respects options', () => {
-      const validator = createValidator({
-        name: 'string',
-        age: 'number'
-      }, { strict: false });
+      const validator = createValidator(
+        {
+          name: 'string',
+          age: 'number',
+        },
+        { strict: false },
+      );
 
       const result = validator({ name: 'John', age: 30, extra: 'property' });
       expect(result.valid).toBe(true);

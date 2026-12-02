@@ -39,7 +39,7 @@ class KindOfExtended {
     // instance exactly as it was.
     const prefix = options.prefix || '';
     const entries = Object.entries(plugin.types).map(
-      ([typeName, checker]) => [prefix + typeName, checker] as const
+      ([typeName, checker]) => [prefix + typeName, checker] as const,
     );
     if (!options.override) {
       for (const [fullTypeName] of entries) {
@@ -143,14 +143,14 @@ export function createPlugin(config: TypePlugin): TypePlugin {
     version: config.version,
     types: config.types,
   };
-  
+
   if (config.setup) {
     plugin.setup = config.setup;
   }
-  
+
   if (config.teardown) {
     plugin.teardown = config.teardown;
   }
-  
+
   return plugin;
 }

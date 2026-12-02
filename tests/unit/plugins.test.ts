@@ -7,10 +7,10 @@ describe('Plugins', () => {
         name: 'test',
         version: '1.0.0',
         types: {
-          'custom': (value: unknown) => value === 'custom'
-        }
+          custom: (value: unknown) => value === 'custom',
+        },
       });
-      
+
       expect(plugin.name).toBe('test');
       expect(plugin.version).toBe('1.0.0');
       expect(plugin.types.custom('custom')).toBe(true);
@@ -28,8 +28,8 @@ describe('Plugins', () => {
         name: 'test',
         version: '1.0.0',
         types: {
-          'custom': (value: unknown) => value === 'custom'
-        }
+          custom: (value: unknown) => value === 'custom',
+        },
       });
 
       kindOf.use(plugin);
@@ -42,13 +42,13 @@ describe('Plugins', () => {
         name: 'test',
         version: '1.0.0',
         types: {
-          'custom': (value: unknown) => value === 'custom'
-        }
+          custom: (value: unknown) => value === 'custom',
+        },
       });
 
       kindOf.use(plugin);
       expect(kindOf('custom')).toBe('custom');
-      
+
       kindOf.unuse('test');
       expect(kindOf('custom')).toBe('string');
     });
@@ -63,7 +63,7 @@ describe('Plugins', () => {
       const kindOf = createKindOfInstance();
       kindOf.defineType('custom', (value: unknown) => value === 'custom');
       expect(kindOf('custom')).toBe('custom');
-      
+
       kindOf.removeType('custom');
       expect(kindOf('custom')).toBe('string');
     });
@@ -71,7 +71,7 @@ describe('Plugins', () => {
     test('should check if type exists', () => {
       const kindOf = createKindOfInstance();
       expect(kindOf.hasType('custom')).toBe(false);
-      
+
       kindOf.defineType('custom', (value: unknown) => value === 'custom');
       expect(kindOf.hasType('custom')).toBe(true);
     });
@@ -79,7 +79,7 @@ describe('Plugins', () => {
     test('should get custom types', () => {
       const kindOf = createKindOfInstance();
       kindOf.defineType('custom', (value: unknown) => value === 'custom');
-      
+
       const types = kindOf.getCustomTypes();
       expect(types.custom).toBeDefined();
       expect(types.custom('custom')).toBe(true);
@@ -89,20 +89,24 @@ describe('Plugins', () => {
       const kindOf = createKindOfInstance();
       let setupCalled = false;
       let teardownCalled = false;
-      
+
       const plugin = createPlugin({
         name: 'test',
         version: '1.0.0',
         types: {
-          'custom': (value: unknown) => value === 'custom'
+          custom: (value: unknown) => value === 'custom',
         },
-        setup: () => { setupCalled = true; },
-        teardown: () => { teardownCalled = true; }
+        setup: () => {
+          setupCalled = true;
+        },
+        teardown: () => {
+          teardownCalled = true;
+        },
       });
 
       kindOf.use(plugin);
       expect(setupCalled).toBe(true);
-      
+
       kindOf.unuse('test');
       expect(teardownCalled).toBe(true);
     });
@@ -113,8 +117,8 @@ describe('Plugins', () => {
         name: 'test',
         version: '1.0.0',
         types: {
-          'custom': (value: unknown) => value === 'custom'
-        }
+          custom: (value: unknown) => value === 'custom',
+        },
       });
 
       kindOf.use(plugin);
@@ -132,20 +136,24 @@ describe('Plugins', () => {
       const reactElement = {
         $$typeof: Symbol.for('react.element'),
         type: 'div',
-        props: { children: 'Hello' }
+        props: { children: 'Hello' },
       };
-      
+
       expect(reactPlugin.types['react.element'](reactElement)).toBe(true);
       expect(reactPlugin.types['react.element']({})).toBe(false);
     });
 
     test('should detect React components', () => {
-      function MyComponent() { return null; }
-      class MyClassComponent { 
-        render() { return null; }
+      function MyComponent() {
+        return null;
+      }
+      class MyClassComponent {
+        render() {
+          return null;
+        }
       }
       (MyClassComponent.prototype as any).isReactComponent = true;
-      
+
       expect(reactPlugin.types['react.component'](MyComponent)).toBe(true);
       expect(reactPlugin.types['react.component'](MyClassComponent)).toBe(true);
       expect(reactPlugin.types['react.component']({})).toBe(false);
@@ -154,9 +162,9 @@ describe('Plugins', () => {
     test('should detect React memo', () => {
       const memoComponent = {
         $$typeof: { toString: () => 'Symbol(react.memo)' },
-        type: () => null
+        type: () => null,
       };
-      
+
       expect(reactPlugin.types['react.memo'](memoComponent)).toBe(true);
       expect(reactPlugin.types['react.memo']({})).toBe(false);
     });
@@ -167,9 +175,9 @@ describe('Plugins', () => {
       const readableStream = {
         readable: true,
         read: () => {},
-        _readableState: {}
+        _readableState: {},
       };
-      
+
       expect(nodePlugin.types['node.readablestream'](readableStream)).toBe(true);
       expect(nodePlugin.types['node.readablestream']({})).toBe(false);
     });
@@ -178,9 +186,9 @@ describe('Plugins', () => {
       const writableStream = {
         writable: true,
         write: () => {},
-        _writableState: {}
+        _writableState: {},
       };
-      
+
       expect(nodePlugin.types['node.writablestream'](writableStream)).toBe(true);
       expect(nodePlugin.types['node.writablestream']({})).toBe(false);
     });
@@ -189,9 +197,9 @@ describe('Plugins', () => {
       const server = {
         listen: () => {},
         close: () => {},
-        address: () => {}
+        address: () => {},
       };
-      
+
       expect(nodePlugin.types['node.server'](server)).toBe(true);
       expect(nodePlugin.types['node.server']({})).toBe(false);
     });
@@ -204,9 +212,9 @@ describe('Plugins', () => {
         pathname: '/',
         search: '',
         hash: '',
-        constructor: { name: 'URL' }
+        constructor: { name: 'URL' },
       };
-      
+
       expect(nodePlugin.types['node.url'](url)).toBe(true);
       expect(nodePlugin.types['node.url']({})).toBe(false);
     });
@@ -219,17 +227,17 @@ describe('Plugins', () => {
         _readableState: {},
         writable: true,
         write: () => {},
-        _writableState: {}
+        _writableState: {},
       };
-      
+
       expect(nodePlugin.types['node.duplexstream'](duplexStream)).toBe(true);
       expect(nodePlugin.types['node.duplexstream']({})).toBe(false);
-      
+
       // Test with only readable properties
       const onlyReadable = {
         readable: true,
         read: () => {},
-        _readableState: {}
+        _readableState: {},
       };
       expect(nodePlugin.types['node.duplexstream'](onlyReadable)).toBe(false);
     });
@@ -243,9 +251,9 @@ describe('Plugins', () => {
         writable: true,
         write: () => {},
         _writableState: {},
-        _transform: () => {}
+        _transform: () => {},
       };
-      
+
       expect(nodePlugin.types['node.transformstream'](transformStream)).toBe(true);
       expect(nodePlugin.types['node.transformstream']({})).toBe(false);
     });
@@ -258,9 +266,9 @@ describe('Plugins', () => {
         url: '/path',
         readable: true,
         read: () => {},
-        _readableState: {}
+        _readableState: {},
       };
-      
+
       expect(nodePlugin.types['node.incomingmessage'](incomingMessage)).toBe(true);
       expect(nodePlugin.types['node.incomingmessage']({})).toBe(false);
     });
@@ -273,9 +281,9 @@ describe('Plugins', () => {
         writeHead: () => {},
         writable: true,
         write: () => {},
-        _writableState: {}
+        _writableState: {},
       };
-      
+
       expect(nodePlugin.types['node.serverresponse'](serverResponse)).toBe(true);
       expect(nodePlugin.types['node.serverresponse']({})).toBe(false);
     });
@@ -287,9 +295,9 @@ describe('Plugins', () => {
         kill: () => {},
         stdin: {},
         stdout: {},
-        stderr: {}
+        stderr: {},
       };
-      
+
       expect(nodePlugin.types['node.childprocess'](childProcess)).toBe(true);
       expect(nodePlugin.types['node.childprocess']({})).toBe(false);
     });
@@ -299,9 +307,9 @@ describe('Plugins', () => {
       const worker = {
         threadId: 1,
         postMessage: () => {},
-        terminate: () => {}
+        terminate: () => {},
       };
-      
+
       expect(nodePlugin.types['node.worker'](worker)).toBe(true);
       expect(nodePlugin.types['node.worker']({})).toBe(false);
     });
@@ -311,9 +319,9 @@ describe('Plugins', () => {
       const messagePort = {
         postMessage: () => {},
         start: () => {},
-        close: () => {}
+        close: () => {},
       };
-      
+
       expect(nodePlugin.types['node.messageport'](messagePort)).toBe(true);
       expect(nodePlugin.types['node.messageport']({})).toBe(false);
     });
@@ -325,9 +333,9 @@ describe('Plugins', () => {
         get: () => {},
         set: () => {},
         delete: () => {},
-        constructor: { name: 'URLSearchParams' }
+        constructor: { name: 'URLSearchParams' },
       };
-      
+
       expect(nodePlugin.types['node.urlsearchparams'](urlSearchParams)).toBe(true);
       expect(nodePlugin.types['node.urlsearchparams']({})).toBe(false);
     });
@@ -336,9 +344,9 @@ describe('Plugins', () => {
       // Line 115: TextEncoder detection
       const textEncoder = {
         encode: () => {},
-        constructor: { name: 'TextEncoder' }
+        constructor: { name: 'TextEncoder' },
       };
-      
+
       expect(nodePlugin.types['node.textencoder'](textEncoder)).toBe(true);
       expect(nodePlugin.types['node.textencoder']({})).toBe(false);
     });
@@ -347,9 +355,9 @@ describe('Plugins', () => {
       // Line 123: TextDecoder detection
       const textDecoder = {
         decode: () => {},
-        constructor: { name: 'TextDecoder' }
+        constructor: { name: 'TextDecoder' },
       };
-      
+
       expect(nodePlugin.types['node.textdecoder'](textDecoder)).toBe(true);
       expect(nodePlugin.types['node.textdecoder']({})).toBe(false);
     });
@@ -359,9 +367,9 @@ describe('Plugins', () => {
       const abortController = {
         signal: {},
         abort: () => {},
-        constructor: { name: 'AbortController' }
+        constructor: { name: 'AbortController' },
       };
-      
+
       expect(nodePlugin.types['node.abortcontroller'](abortController)).toBe(true);
       expect(nodePlugin.types['node.abortcontroller']({})).toBe(false);
     });
@@ -370,9 +378,9 @@ describe('Plugins', () => {
       // Line 140: AbortSignal detection
       const abortSignal = {
         aborted: false,
-        constructor: { name: 'AbortSignal' }
+        constructor: { name: 'AbortSignal' },
       };
-      
+
       expect(nodePlugin.types['node.abortsignal'](abortSignal)).toBe(true);
       expect(nodePlugin.types['node.abortsignal']({})).toBe(false);
     });
@@ -382,9 +390,9 @@ describe('Plugins', () => {
       const performanceObserver = {
         observe: () => {},
         disconnect: () => {},
-        constructor: { name: 'PerformanceObserver' }
+        constructor: { name: 'PerformanceObserver' },
       };
-      
+
       expect(nodePlugin.types['node.performanceobserver'](performanceObserver)).toBe(true);
       expect(nodePlugin.types['node.performanceobserver']({})).toBe(false);
     });
@@ -396,21 +404,21 @@ describe('Plugins', () => {
         entryType: 'mark',
         startTime: 100,
         duration: 50,
-        constructor: { name: 'PerformanceMark' }
+        constructor: { name: 'PerformanceMark' },
       };
-      
+
       expect(nodePlugin.types['node.performanceentry'](performanceEntry)).toBe(true);
       expect(nodePlugin.types['node.performanceentry']({})).toBe(false);
-      
+
       // Test with different Performance constructor name
       const performanceEntryNavigation = {
         name: 'navigation',
         entryType: 'navigation',
         startTime: 0,
         duration: 1000,
-        constructor: { name: 'PerformanceNavigationTiming' }
+        constructor: { name: 'PerformanceNavigationTiming' },
       };
-      
+
       expect(nodePlugin.types['node.performanceentry'](performanceEntryNavigation)).toBe(true);
     });
 
@@ -418,7 +426,7 @@ describe('Plugins', () => {
       // Test null/undefined values for all node types
       const nodeCheckers = [
         'node.readablestream',
-        'node.writablestream', 
+        'node.writablestream',
         'node.duplexstream',
         'node.transformstream',
         'node.server',
@@ -434,10 +442,10 @@ describe('Plugins', () => {
         'node.abortcontroller',
         'node.abortsignal',
         'node.performanceobserver',
-        'node.performanceentry'
+        'node.performanceentry',
       ];
-      
-      nodeCheckers.forEach(checker => {
+
+      nodeCheckers.forEach((checker) => {
         expect(nodePlugin.types[checker](null)).toBe(false);
         expect(nodePlugin.types[checker](undefined)).toBe(false);
         expect(nodePlugin.types[checker]('string')).toBe(false);

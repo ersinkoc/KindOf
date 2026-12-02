@@ -24,7 +24,7 @@ function safeString(value: unknown): string {
 
 export function toArray(value: unknown): unknown[] | null {
   const type = kindOfCore(value);
-  
+
   switch (type) {
     case 'array':
       return value as unknown[];
@@ -49,7 +49,7 @@ export function toArray(value: unknown): unknown[] | null {
 
 export function toObject(value: unknown): Record<string, unknown> | null {
   const type = kindOfCore(value);
-  
+
   switch (type) {
     case 'object':
       return value as Record<string, unknown>;
@@ -66,7 +66,12 @@ export function toObject(value: unknown): Record<string, unknown> | null {
       const obj: Record<string, unknown> = {};
       for (const [key, val] of map) {
         // defineProperty, so a "__proto__" key stays data instead of replacing the prototype
-        Object.defineProperty(obj, String(key), { value: val, writable: true, enumerable: true, configurable: true });
+        Object.defineProperty(obj, String(key), {
+          value: val,
+          writable: true,
+          enumerable: true,
+          configurable: true,
+        });
       }
       return obj;
     }
@@ -97,7 +102,7 @@ export function toObject(value: unknown): Record<string, unknown> | null {
 
 export function toMap(value: unknown): Map<unknown, unknown> | null {
   const type = kindOfCore(value);
-  
+
   switch (type) {
     case 'map':
       return value as Map<unknown, unknown>;
@@ -133,7 +138,7 @@ export function toMap(value: unknown): Map<unknown, unknown> | null {
 
 export function toSet(value: unknown): Set<unknown> | null {
   const type = kindOfCore(value);
-  
+
   switch (type) {
     case 'set':
       return value as Set<unknown>;
@@ -152,7 +157,7 @@ export function toSet(value: unknown): Set<unknown> | null {
 
 export function toDate(value: unknown): Date | null {
   const type = kindOfCore(value);
-  
+
   switch (type) {
     case 'date':
       return value as Date;
@@ -171,7 +176,7 @@ export function toDate(value: unknown): Date | null {
 
 export function toRegExp(value: unknown): RegExp | null {
   const type = kindOfCore(value);
-  
+
   switch (type) {
     case 'regexp':
       return value as RegExp;
@@ -188,7 +193,7 @@ export function toRegExp(value: unknown): RegExp | null {
 
 export function toError(value: unknown): Error | null {
   const type = kindOfCore(value);
-  
+
   switch (type) {
     case 'error':
       return value as Error;
@@ -196,8 +201,11 @@ export function toError(value: unknown): Error | null {
       return new Error(value as string);
     case 'object': {
       const message = readOr(
-        () => (value && typeof value === 'object' && 'message' in value ? { value: (value as any).message as unknown } : null),
-        null
+        () =>
+          value && typeof value === 'object' && 'message' in value
+            ? { value: (value as any).message as unknown }
+            : null,
+        null,
       );
       return new Error(safeString(message ? message.value : value));
     }
@@ -228,7 +236,7 @@ export function toFunction(value: unknown): ((...args: any[]) => any) | null {
 
 export function toPromise(value: unknown): Promise<unknown> | null {
   const type = kindOfCore(value);
-  
+
   switch (type) {
     case 'promise':
       return value as Promise<unknown>;
@@ -248,9 +256,9 @@ export function toBuffer(value: unknown): Buffer | null {
   if (typeof Buffer === 'undefined') {
     return null;
   }
-  
+
   const type = kindOfCore(value);
-  
+
   switch (type) {
     case 'buffer':
       return value as Buffer;
@@ -269,7 +277,7 @@ export function toBuffer(value: unknown): Buffer | null {
 
 export function toTypedArray<T extends ArrayBufferView>(
   value: unknown,
-  TypedArrayConstructor: new (length: number) => T
+  TypedArrayConstructor: new (length: number) => T,
 ): T | null {
   const type = kindOfCore(value);
 

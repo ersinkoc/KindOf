@@ -1,4 +1,12 @@
-import { kindOf, fastKindOf, kindOfMany, getDetailedType, enableCache, disableCache, clearCache } from '../../src';
+import {
+  kindOf,
+  fastKindOf,
+  kindOfMany,
+  getDetailedType,
+  enableCache,
+  disableCache,
+  clearCache,
+} from '../../src';
 
 describe('Core Type Detection', () => {
   describe('kindOf', () => {
@@ -59,7 +67,7 @@ describe('Core Type Detection', () => {
 
     test('detects function', () => {
       expect(kindOf(() => {})).toBe('function');
-      expect(kindOf(function() {})).toBe('function');
+      expect(kindOf(function () {})).toBe('function');
       expect(kindOf(class {})).toBe('function');
     });
 
@@ -109,16 +117,16 @@ describe('Core Type Detection', () => {
     });
 
     test('detects async function', () => {
-      expect(kindOf(async function() {})).toBe('asyncfunction');
+      expect(kindOf(async function () {})).toBe('asyncfunction');
       expect(kindOf(async () => {})).toBe('asyncfunction');
     });
 
     test('detects generator function', () => {
-      expect(kindOf(function*() {})).toBe('generatorfunction');
+      expect(kindOf(function* () {})).toBe('generatorfunction');
     });
 
     test('detects async generator function', () => {
-      expect(kindOf(async function*() {})).toBe('asyncgeneratorfunction');
+      expect(kindOf(async function* () {})).toBe('asyncgeneratorfunction');
     });
 
     // Typed arrays
@@ -153,8 +161,10 @@ describe('Core Type Detection', () => {
 
     // Special
     test('detects arguments', () => {
-      // eslint-disable-next-line prefer-rest-params -- builds a real arguments object to classify
-      const args = (function(..._args: any[]) { return arguments; })(1, 2, 3);
+      const args = (function (..._args: any[]) {
+        // eslint-disable-next-line prefer-rest-params -- builds a real arguments object to classify
+        return arguments;
+      })(1, 2, 3);
       expect(kindOf(args)).toBe('arguments');
     });
   });
@@ -184,7 +194,15 @@ describe('Core Type Detection', () => {
     test('processes multiple values', () => {
       const values = [undefined, null, true, 42, 'hello', [], {}];
       const types = kindOfMany(values);
-      expect(types).toEqual(['undefined', 'null', 'boolean', 'number', 'string', 'array', 'object']);
+      expect(types).toEqual([
+        'undefined',
+        'null',
+        'boolean',
+        'number',
+        'string',
+        'array',
+        'object',
+      ]);
     });
 
     test('handles empty array', () => {
@@ -230,14 +248,14 @@ describe('Core Type Detection', () => {
   describe('caching', () => {
     test('cache can be enabled and disabled', () => {
       const obj = { test: true };
-      
+
       enableCache();
       expect(kindOf(obj)).toBe('object');
       expect(kindOf(obj)).toBe('object'); // Should use cache
-      
+
       disableCache();
       expect(kindOf(obj)).toBe('object'); // Should not use cache
-      
+
       enableCache();
       clearCache();
       expect(kindOf(obj)).toBe('object'); // Cache cleared

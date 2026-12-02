@@ -67,9 +67,9 @@ describe('Modern Types', () => {
         entries: Map.prototype.entries,
         forEach: Map.prototype.forEach,
         [Symbol.iterator]: Map.prototype[Symbol.iterator],
-        [Symbol.toStringTag]: 'Map'
+        [Symbol.toStringTag]: 'Map',
       };
-      
+
       // A prototype-only look-alike has no [[MapData]]; its methods would throw.
       expect(checkModernType(crossRealmMap)).toBeNull();
       // A real Map from another realm is detected.

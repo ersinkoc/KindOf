@@ -1,14 +1,14 @@
-import { 
-  PRIMITIVE_TYPES, 
-  OBJECT_TYPES, 
-  COLLECTION_TYPES, 
+import {
+  PRIMITIVE_TYPES,
+  OBJECT_TYPES,
+  COLLECTION_TYPES,
   TYPED_ARRAY_TYPES,
   MODERN_TYPES,
   NODE_TYPES,
   DOM_TYPES,
   SPECIAL_TYPES,
   ALL_TYPES,
-  TYPE_TAG_MAP
+  TYPE_TAG_MAP,
 } from '../../src/core/constants';
 
 describe('Constants', () => {
@@ -90,26 +90,27 @@ describe('Constants', () => {
   });
 
   test('ALL_TYPES contains all type categories', () => {
-    const expectedLength = PRIMITIVE_TYPES.length + 
-                          OBJECT_TYPES.length + 
-                          COLLECTION_TYPES.length + 
-                          TYPED_ARRAY_TYPES.length + 
-                          MODERN_TYPES.length + 
-                          NODE_TYPES.length + 
-                          DOM_TYPES.length + 
-                          SPECIAL_TYPES.length;
-    
+    const expectedLength =
+      PRIMITIVE_TYPES.length +
+      OBJECT_TYPES.length +
+      COLLECTION_TYPES.length +
+      TYPED_ARRAY_TYPES.length +
+      MODERN_TYPES.length +
+      NODE_TYPES.length +
+      DOM_TYPES.length +
+      SPECIAL_TYPES.length;
+
     expect(ALL_TYPES).toHaveLength(expectedLength);
-    
+
     // Check that all categories are included
-    PRIMITIVE_TYPES.forEach(type => expect(ALL_TYPES).toContain(type));
-    OBJECT_TYPES.forEach(type => expect(ALL_TYPES).toContain(type));
-    COLLECTION_TYPES.forEach(type => expect(ALL_TYPES).toContain(type));
-    TYPED_ARRAY_TYPES.forEach(type => expect(ALL_TYPES).toContain(type));
-    MODERN_TYPES.forEach(type => expect(ALL_TYPES).toContain(type));
-    NODE_TYPES.forEach(type => expect(ALL_TYPES).toContain(type));
-    DOM_TYPES.forEach(type => expect(ALL_TYPES).toContain(type));
-    SPECIAL_TYPES.forEach(type => expect(ALL_TYPES).toContain(type));
+    PRIMITIVE_TYPES.forEach((type) => expect(ALL_TYPES).toContain(type));
+    OBJECT_TYPES.forEach((type) => expect(ALL_TYPES).toContain(type));
+    COLLECTION_TYPES.forEach((type) => expect(ALL_TYPES).toContain(type));
+    TYPED_ARRAY_TYPES.forEach((type) => expect(ALL_TYPES).toContain(type));
+    MODERN_TYPES.forEach((type) => expect(ALL_TYPES).toContain(type));
+    NODE_TYPES.forEach((type) => expect(ALL_TYPES).toContain(type));
+    DOM_TYPES.forEach((type) => expect(ALL_TYPES).toContain(type));
+    SPECIAL_TYPES.forEach((type) => expect(ALL_TYPES).toContain(type));
   });
 
   test('TYPE_TAG_MAP contains correct mappings', () => {

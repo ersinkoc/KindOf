@@ -6,29 +6,29 @@
   undefined: undefined,
   null: null,
   boolean: { true: true, false: false },
-  number: { 
-    positive: 42, 
-    negative: -42, 
-    zero: 0, 
+  number: {
+    positive: 42,
+    negative: -42,
+    zero: 0,
     float: 3.14,
     infinity: Infinity,
     negInfinity: -Infinity,
-    nan: NaN
+    nan: NaN,
   },
-  string: { 
-    empty: '', 
-    normal: 'hello', 
+  string: {
+    empty: '',
+    normal: 'hello',
     numeric: '123',
-    whitespace: '   '
+    whitespace: '   ',
   },
-  symbol: { 
+  symbol: {
     basic: Symbol('test'),
-    global: Symbol.for('global')
+    global: Symbol.for('global'),
   },
-  bigint: { 
-    positive: 123n, 
-    negative: -123n, 
-    zero: 0n
+  bigint: {
+    positive: 123n,
+    negative: -123n,
+    zero: 0n,
   },
 
   // Objects
@@ -42,15 +42,18 @@
     empty: [],
     numbers: [1, 2, 3],
     mixed: [1, 'two', true, null],
-    nested: [[1, 2], [3, 4]],
+    nested: [
+      [1, 2],
+      [3, 4],
+    ],
   },
   function: {
     arrow: () => {},
-    normal: function() {},
+    normal: function () {},
     named: function testFunc() {},
-    async: async function() {},
-    generator: function*() {},
-    asyncGenerator: async function*() {},
+    async: async function () {},
+    generator: function* () {},
+    asyncGenerator: async function* () {},
     class: class TestClass {},
   },
   date: {
@@ -73,7 +76,10 @@
   // Collections
   map: {
     empty: new Map(),
-    filled: new Map([['key1', 'value1'], ['key2', 'value2']]),
+    filled: new Map([
+      ['key1', 'value1'],
+      ['key2', 'value2'],
+    ]),
   },
   set: {
     empty: new Set(),
@@ -125,6 +131,8 @@
     rejected: Promise.reject(new Error('rejected')).catch(() => {}),
     pending: new Promise(() => {}),
   },
-  // eslint-disable-next-line prefer-rest-params -- builds a real arguments object to classify
-  arguments: (function(..._args: any[]) { return arguments; })(1, 2, 3),
+  arguments: (function (..._args: any[]) {
+    // eslint-disable-next-line prefer-rest-params -- builds a real arguments object to classify
+    return arguments;
+  })(1, 2, 3),
 };

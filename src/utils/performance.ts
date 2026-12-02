@@ -52,7 +52,7 @@ export class PerformanceMonitor {
 
   private recordMetric(operation: string, duration: number): void {
     const metric = this.getOrCreateMetric(operation);
-    
+
     metric.totalCalls++;
     metric.totalTime += duration;
     metric.averageTime = metric.totalTime / metric.totalCalls;
@@ -96,7 +96,7 @@ export class PerformanceMonitor {
 
   getReport(): string {
     const report: string[] = ['Performance Report:', ''];
-    
+
     for (const [operation, metrics] of this.metrics) {
       report.push(`${operation}:`);
       report.push(`  Total calls: ${metrics.totalCalls}`);
@@ -112,7 +112,7 @@ export class PerformanceMonitor {
       }
       report.push('');
     }
-    
+
     return report.join('\n');
   }
 }

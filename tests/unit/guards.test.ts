@@ -168,7 +168,7 @@ describe('Type Guards', () => {
 
     test('isFunction', () => {
       expect(guards.isFunction(() => {})).toBe(true);
-      expect(guards.isFunction(function() {})).toBe(true);
+      expect(guards.isFunction(function () {})).toBe(true);
       expect(guards.isFunction(async () => {})).toBe(true);
       expect(guards.isFunction({})).toBe(false);
     });
@@ -286,13 +286,13 @@ describe('Type Guards', () => {
 
     test('isAsyncIterable', () => {
       const asyncIterable = {
-        [Symbol.asyncIterator]: function() {
+        [Symbol.asyncIterator]: function () {
           return {
             async next() {
               return { done: true, value: undefined };
-            }
+            },
           };
-        }
+        },
       };
       expect(guards.isAsyncIterable(asyncIterable)).toBe(true);
       expect(guards.isAsyncIterable({})).toBe(false);
@@ -360,7 +360,7 @@ describe('Type Guards', () => {
       const result = guards.isProxy(proxy);
       expect(typeof result).toBe('boolean');
       expect(guards.isProxy({})).toBe(false);
-      
+
       // Test line 192: return isProxyLike; - test the proxy detection logic
       // Test with various non-proxy objects to ensure they return false
       expect(guards.isProxy(null)).toBe(false);
@@ -369,17 +369,17 @@ describe('Type Guards', () => {
       expect(guards.isProxy(42)).toBe(false);
       expect(guards.isProxy([])).toBe(false);
       expect(guards.isProxy(new Date())).toBe(false);
-      expect(guards.isProxy(function() {})).toBe(false);
-      
+      expect(guards.isProxy(function () {})).toBe(false);
+
       // Test actual proxy - this triggers the full isProxy logic including line 192
       const targetObj = { test: 'value' };
       const handler = {
-        get: function(target: any, prop: string) {
+        get: function (target: any, prop: string) {
           return target[prop];
-        }
+        },
       };
       const testProxy = new Proxy(targetObj, handler);
-      
+
       // The isProxy function tries to detect proxies but it's inherently difficult
       // The important thing is that it doesn't throw and returns a boolean
       const proxyResult = guards.isProxy(testProxy);
@@ -399,11 +399,11 @@ describe('Type Guards', () => {
       const mockStream = { pipe: () => {}, on: () => {} };
       expect(guards.isStream(mockStream)).toBe(true);
       expect(guards.isStream({ pipe: () => {} })).toBe(false);
-      
+
       const mockEventEmitter = {
         on: () => {},
         emit: () => {},
-        removeListener: () => {}
+        removeListener: () => {},
       };
       expect(guards.isEventEmitter(mockEventEmitter)).toBe(true);
     });
@@ -417,7 +417,7 @@ describe('Type Guards', () => {
         // In Node.js environment
         expect(guards.isElement({})).toBe(false);
       }
-      
+
       // isNode
       if (typeof Node !== 'undefined' && typeof document !== 'undefined') {
         const textNode = document.createTextNode('test');
@@ -425,14 +425,14 @@ describe('Type Guards', () => {
       } else {
         expect(guards.isNode({})).toBe(false);
       }
-      
+
       // isWindow
       if (typeof Window !== 'undefined' && typeof window !== 'undefined') {
         expect(guards.isWindow(window)).toBe(true);
       } else {
         expect(guards.isWindow({})).toBe(false);
       }
-      
+
       // isDocument
       if (typeof Document !== 'undefined' && typeof document !== 'undefined') {
         expect(guards.isDocument(document)).toBe(true);
@@ -464,7 +464,7 @@ describe('Type Guards', () => {
 
     test('isFunction', () => {
       expect(guards.isFunction(() => {})).toBe(true);
-      expect(guards.isFunction(function() {})).toBe(true);
+      expect(guards.isFunction(function () {})).toBe(true);
       expect(guards.isFunction(class {})).toBe(true);
       expect(guards.isFunction({})).toBe(false);
     });
@@ -488,12 +488,12 @@ describe('Type Guards', () => {
       expect(guards.isEmpty('hello')).toBe(false);
       expect(guards.isEmpty([1])).toBe(false);
       expect(guards.isEmpty({ a: 1 })).toBe(false);
-      
+
       // Test line 67: return false for non-plain objects
       expect(guards.isEmpty(new Date())).toBe(false);
       expect(guards.isEmpty(/regex/)).toBe(false);
       expect(guards.isEmpty(new Error())).toBe(false);
-      expect(guards.isEmpty(function() {})).toBe(false);
+      expect(guards.isEmpty(function () {})).toBe(false);
       expect(guards.isEmpty(42)).toBe(false);
       expect(guards.isEmpty(true)).toBe(false);
       expect(guards.isEmpty(Symbol('test'))).toBe(false);

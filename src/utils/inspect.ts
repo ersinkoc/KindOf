@@ -38,7 +38,7 @@ function inspectValue(
   value: unknown,
   options: Required<InspectOptions>,
   depth: number,
-  seen: Set<any>
+  seen: Set<any>,
 ): string {
   if (value === null) return 'null';
   if (value === undefined) return 'undefined';
@@ -49,11 +49,11 @@ function inspectValue(
   if (depth > options.depth && (typeof value === 'object' || typeof value === 'function')) {
     return type === 'array' ? '[Array]' : '[Object]';
   }
-  
+
   if (type === 'string') {
     return inspectString(value as string, options);
   }
-  
+
   if (type === 'number' || type === 'boolean' || type === 'symbol' || type === 'bigint') {
     // eslint-disable-next-line @typescript-eslint/no-base-to-string -- only primitives get here
     return String(value);
@@ -83,7 +83,7 @@ function inspectByType(
   type: string,
   options: Required<InspectOptions>,
   depth: number,
-  seen: Set<any>
+  seen: Set<any>,
 ): string {
   switch (type) {
     case 'array':
@@ -119,7 +119,12 @@ function inspectString(str: string, options: Required<InspectOptions>): string {
   return `'${str}'`;
 }
 
-function inspectArray(arr: any[], options: Required<InspectOptions>, depth: number, seen: Set<any>): string {
+function inspectArray(
+  arr: any[],
+  options: Required<InspectOptions>,
+  depth: number,
+  seen: Set<any>,
+): string {
   if (arr.length === 0) return '[]';
 
   const maxLength = Math.min(arr.length, options.maxArrayLength);
@@ -142,13 +147,16 @@ function inspectArray(arr: any[], options: Required<InspectOptions>, depth: numb
     return `[${joined}]`;
   }
 
-  return `[\n${items.map(item => `  ${item}`).join(',\n')}\n]`;
+  return `[\n${items.map((item) => `  ${item}`).join(',\n')}\n]`;
 }
 
-function inspectObject(obj: Record<string, any>, options: Required<InspectOptions>, depth: number, seen: Set<any>): string {
-  const keys = options.showHidden ? 
-    Object.getOwnPropertyNames(obj) : 
-    Object.keys(obj);
+function inspectObject(
+  obj: Record<string, any>,
+  options: Required<InspectOptions>,
+  depth: number,
+  seen: Set<any>,
+): string {
+  const keys = options.showHidden ? Object.getOwnPropertyNames(obj) : Object.keys(obj);
 
   if (keys.length === 0) return '{}';
 
@@ -176,7 +184,7 @@ function inspectObject(obj: Record<string, any>, options: Required<InspectOption
     return `{${joined}}`;
   }
 
-  return `{\n${items.map(item => `  ${item}`).join(',\n')}\n}`;
+  return `{\n${items.map((item) => `  ${item}`).join(',\n')}\n}`;
 }
 
 function inspectFunction(fn: (...args: any[]) => any, _options: Required<InspectOptions>): string {
@@ -187,7 +195,7 @@ function inspectFunction(fn: (...args: any[]) => any, _options: Required<Inspect
     // Throwing `name` getter
   }
   const type = getDetailedType(fn);
-  
+
   if (type.type === 'asyncfunction') {
     return `[AsyncFunction: ${name}]`;
   } else if (type.type === 'generatorfunction') {
@@ -195,7 +203,7 @@ function inspectFunction(fn: (...args: any[]) => any, _options: Required<Inspect
   } else if (type.type === 'asyncgeneratorfunction') {
     return `[AsyncGeneratorFunction: ${name}]`;
   }
-  
+
   return `[Function: ${name}]`;
 }
 
@@ -211,18 +219,23 @@ function inspectError(error: Error, _options: Required<InspectOptions>): string 
   return `${error.name}: ${error.message}`;
 }
 
-function inspectMap(map: Map<any, any>, options: Required<InspectOptions>, depth: number, seen: Set<any>): string {
+function inspectMap(
+  map: Map<any, any>,
+  options: Required<InspectOptions>,
+  depth: number,
+  seen: Set<any>,
+): string {
   if (map.size === 0) return 'Map(0) {}';
 
   const items: string[] = [];
   let count = 0;
-  
+
   for (const [key, value] of map) {
     if (count >= options.maxArrayLength) {
       items.push(`... ${map.size - count} more items`);
       break;
     }
-    
+
     const keyStr = inspectValue(key, options, depth + 1, seen);
     const valueStr = inspectValue(value, options, depth + 1, seen);
     items.push(`${keyStr} => ${valueStr}`);
@@ -232,18 +245,23 @@ function inspectMap(map: Map<any, any>, options: Required<InspectOptions>, depth
   return `Map(${map.size}) {${items.join(', ')}}`;
 }
 
-function inspectSet(set: Set<any>, options: Required<InspectOptions>, depth: number, seen: Set<any>): string {
+function inspectSet(
+  set: Set<any>,
+  options: Required<InspectOptions>,
+  depth: number,
+  seen: Set<any>,
+): string {
   if (set.size === 0) return 'Set(0) {}';
 
   const items: string[] = [];
   let count = 0;
-  
+
   for (const value of set) {
     if (count >= options.maxArrayLength) {
       items.push(`... ${set.size - count} more items`);
       break;
     }
-    
+
     items.push(inspectValue(value, options, depth + 1, seen));
     count++;
   }
@@ -258,7 +276,8 @@ function inspectPromise(_promise: Promise<any>, _options: Required<InspectOption
 function inspectGeneric(value: any, type: string, _options: Required<InspectOptions>): string {
   try {
     const ctor: unknown = value && typeof value === 'object' ? value.constructor : undefined;
-    const name: unknown = typeof ctor === 'function' ? (ctor as { name?: unknown }).name : undefined;
+    const name: unknown =
+      typeof ctor === 'function' ? (ctor as { name?: unknown }).name : undefined;
     if (typeof name === 'string' && name !== '') {
       return `${name} {}`;
     }
@@ -271,34 +290,34 @@ function inspectGeneric(value: any, type: string, _options: Required<InspectOpti
 export function inspectType(value: unknown): string {
   const detailed = getDetailedType(value);
   const parts: string[] = [];
-  
+
   parts.push(`Type: ${detailed.type}`);
-  
+
   if (detailed.constructor) {
     parts.push(`Constructor: ${detailed.constructor}`);
   }
-  
+
   if (detailed.customType) {
     parts.push(`Custom Type: ${detailed.customType}`);
   }
-  
+
   const flags: string[] = [];
   if (detailed.isPrimitive) flags.push('primitive');
   if (detailed.isBuiltIn) flags.push('built-in');
   if (detailed.isNullish) flags.push('nullish');
   if (detailed.isIterable) flags.push('iterable');
   if (detailed.isAsync) flags.push('async');
-  
+
   if (flags.length > 0) {
     parts.push(`Flags: ${flags.join(', ')}`);
   }
-  
+
   if (detailed.metadata) {
     const metadata = Object.entries(detailed.metadata)
       .map(([key, value]) => `${key}: ${value}`)
       .join(', ');
     parts.push(`Metadata: {${metadata}}`);
   }
-  
+
   return parts.join('\n');
 }

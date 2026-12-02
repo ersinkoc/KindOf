@@ -13,7 +13,10 @@ export function isType<T extends TypeName>(value: unknown, type: T): value is Ty
   return matchesType(value, type);
 }
 
-export function assertType<T extends TypeName>(value: unknown, type: T): asserts value is TypeMap[T] {
+export function assertType<T extends TypeName>(
+  value: unknown,
+  type: T,
+): asserts value is TypeMap[T] {
   if (!matchesType(value, type)) {
     throw new TypeError(`Expected type "${type}" but got "${describeType(value)}"`);
   }
@@ -22,7 +25,7 @@ export function assertType<T extends TypeName>(value: unknown, type: T): asserts
 export function ensureType<T extends TypeName>(
   value: unknown,
   type: T,
-  defaultValue: TypeMap[T]
+  defaultValue: TypeMap[T],
 ): TypeMap[T] {
   return isType(value, type) ? value : defaultValue;
 }

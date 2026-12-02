@@ -26,7 +26,9 @@ export function isBigInt(value: unknown): value is bigint {
   return typeof value === 'bigint';
 }
 
-export function isPrimitive(value: unknown): value is undefined | null | boolean | number | string | symbol | bigint {
+export function isPrimitive(
+  value: unknown,
+): value is undefined | null | boolean | number | string | symbol | bigint {
   return value === null || (typeof value !== 'object' && typeof value !== 'function');
 }
 
@@ -34,11 +36,11 @@ export function isNullish(value: unknown): value is undefined | null {
   return value === null || value === undefined;
 }
 
-export function isFalsy(value: unknown): value is false | 0   | 0n | '' | null | undefined {
+export function isFalsy(value: unknown): value is false | 0 | 0n | '' | null | undefined {
   return !value;
 }
 
-export function isTruthy<T>(value: T): value is Exclude<T, false | 0   | 0n | '' | null | undefined> {
+export function isTruthy<T>(value: T): value is Exclude<T, false | 0 | 0n | '' | null | undefined> {
   return !!value;
 }
 

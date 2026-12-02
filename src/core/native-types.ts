@@ -89,13 +89,20 @@ const TAG_TYPES: { readonly [tag: string]: TypeName } = {
  */
 export function getNativeType(value: unknown): string {
   switch (typeof value) {
-    case 'undefined': return 'undefined';
-    case 'boolean': return 'boolean';
-    case 'number': return 'number';
-    case 'string': return 'string';
-    case 'symbol': return 'symbol';
-    case 'bigint': return 'bigint';
-    case 'function': return getFunctionType(value as (...args: any[]) => any);
+    case 'undefined':
+      return 'undefined';
+    case 'boolean':
+      return 'boolean';
+    case 'number':
+      return 'number';
+    case 'string':
+      return 'string';
+    case 'symbol':
+      return 'symbol';
+    case 'bigint':
+      return 'bigint';
+    case 'function':
+      return getFunctionType(value as (...args: any[]) => any);
     default:
       return value === null ? 'null' : getObjectType(value as object);
   }
@@ -119,10 +126,14 @@ export function getFunctionType(fn: (...args: any[]) => any): TypeName {
 
   if (hasOwn.call(fn, toStringTag)) return 'function';
   switch (safeTag(fn)) {
-    case '[object AsyncFunction]': return 'asyncfunction';
-    case '[object GeneratorFunction]': return 'generatorfunction';
-    case '[object AsyncGeneratorFunction]': return 'asyncgeneratorfunction';
-    default: return 'function';
+    case '[object AsyncFunction]':
+      return 'asyncfunction';
+    case '[object GeneratorFunction]':
+      return 'generatorfunction';
+    case '[object AsyncGeneratorFunction]':
+      return 'asyncgeneratorfunction';
+    default:
+      return 'function';
   }
 }
 
@@ -155,20 +166,40 @@ registerPrototype(String, 'string', isBoxedPrimitive);
 registerPrototype(globalThis.BigInt, 'bigint', isBoxedPrimitive);
 registerPrototype(Symbol, 'symbol', isBoxedPrimitive);
 for (const name of [
-  'Error', 'TypeError', 'RangeError', 'SyntaxError', 'ReferenceError', 'EvalError', 'URIError', 'AggregateError',
+  'Error',
+  'TypeError',
+  'RangeError',
+  'SyntaxError',
+  'ReferenceError',
+  'EvalError',
+  'URIError',
+  'AggregateError',
 ]) {
   registerPrototype((globalThis as Record<string, unknown>)[name], 'error', isErrorObject);
 }
 for (const name of [
-  'Int8Array', 'Uint8Array', 'Uint8ClampedArray', 'Int16Array', 'Uint16Array', 'Int32Array',
-  'Uint32Array', 'Float32Array', 'Float64Array', 'BigInt64Array', 'BigUint64Array',
+  'Int8Array',
+  'Uint8Array',
+  'Uint8ClampedArray',
+  'Int16Array',
+  'Uint16Array',
+  'Int32Array',
+  'Uint32Array',
+  'Float32Array',
+  'Float64Array',
+  'BigInt64Array',
+  'BigUint64Array',
 ]) {
-  registerPrototype((globalThis as Record<string, unknown>)[name], name.toLowerCase(), (value) => typedArrayName(value) === name);
+  registerPrototype(
+    (globalThis as Record<string, unknown>)[name],
+    name.toLowerCase(),
+    (value) => typedArrayName(value) === name,
+  );
 }
 registerPrototype(
   (globalThis as { Buffer?: unknown }).Buffer,
   'buffer',
-  (value) => typedArrayName(value) !== undefined
+  (value) => typedArrayName(value) !== undefined,
 );
 
 function getObjectType(obj: object): string {
@@ -307,10 +338,12 @@ function isNodeBuffer(obj: object): boolean {
 /** Node.js streams (readable, writable, duplex, transform): event emitters with `pipe`. */
 export function isNodeStream(obj: unknown): boolean {
   try {
-    return obj !== null &&
+    return (
+      obj !== null &&
       typeof obj === 'object' &&
       typeof (obj as any).pipe === 'function' &&
-      typeof (obj as any).on === 'function';
+      typeof (obj as any).on === 'function'
+    );
   } catch {
     return false;
   }
@@ -318,11 +351,13 @@ export function isNodeStream(obj: unknown): boolean {
 
 export function isEventEmitterLike(obj: unknown): boolean {
   try {
-    return obj !== null &&
+    return (
+      obj !== null &&
       typeof obj === 'object' &&
       typeof (obj as any).on === 'function' &&
       typeof (obj as any).emit === 'function' &&
-      typeof (obj as any).removeListener === 'function';
+      typeof (obj as any).removeListener === 'function'
+    );
   } catch {
     return false;
   }

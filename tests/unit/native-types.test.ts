@@ -17,10 +17,10 @@ describe('Native Types', () => {
 
     test('detects function types', () => {
       expect(getNativeType(() => {})).toBe('function');
-      expect(getNativeType(function() {})).toBe('function');
-      expect(getNativeType(async function() {})).toBe('asyncfunction');
-      expect(getNativeType(function*() {})).toBe('generatorfunction');
-      expect(getNativeType(async function*() {})).toBe('asyncgeneratorfunction');
+      expect(getNativeType(function () {})).toBe('function');
+      expect(getNativeType(async function () {})).toBe('asyncfunction');
+      expect(getNativeType(function* () {})).toBe('generatorfunction');
+      expect(getNativeType(async function* () {})).toBe('asyncgeneratorfunction');
     });
 
     test('detects class constructors', () => {
@@ -41,7 +41,7 @@ describe('Native Types', () => {
       Object.defineProperty(customObj, Symbol.toStringTag, {
         value: 'CustomType',
         enumerable: false,
-        configurable: true
+        configurable: true,
       });
       expect(getNativeType(customObj)).toBe('customtype');
     });
@@ -73,7 +73,7 @@ describe('Native Types', () => {
     test('handles non-string toStringTag', () => {
       const obj = {};
       Object.defineProperty(obj, Symbol.toStringTag, {
-        value: 123
+        value: 123,
       });
       expect(getNativeType(obj)).toBe('object');
     });
@@ -89,21 +89,21 @@ describe('Native Types', () => {
       expect(getNativeType('hello')).toBe('string');
       expect(getNativeType(Symbol('test'))).toBe('symbol');
       expect(getNativeType(123n)).toBe('bigint');
-      
+
       // The default case (line 21) would only be reached if JavaScript
       // introduced a new primitive type, which is extremely unlikely
     });
 
     test('detects Buffer when available', () => {
       // In Node.js environment, Buffer objects are detected as 'uint8array' by TYPE_TAG_MAP first
-      // The Buffer check (line 62) would only be reached if an object has [object Object] tag 
+      // The Buffer check (line 62) would only be reached if an object has [object Object] tag
       // but passes Buffer.isBuffer(). This is a very rare edge case.
       if (typeof Buffer !== 'undefined') {
         const buffer = Buffer.from('test');
         // Documented 'buffer' type (it used to be reported as 'uint8array')
         expect(getNativeType(buffer)).toBe('buffer');
         expect(getNativeType(new Uint8Array(1))).toBe('uint8array');
-        
+
         // The actual line 62 path is hard to trigger in practice since real Buffers
         // have [object Uint8Array] tag, not [object Object]
       } else {
@@ -118,22 +118,22 @@ describe('Native Types', () => {
         // eslint-disable-next-line prefer-rest-params -- builds a real arguments object to classify
         return arguments;
       }
-      
+
       const args = createArgs(1, 2, 3);
-      
+
       // Line 66: return 'arguments' - should detect real arguments
       expect(getNativeType(args)).toBe('arguments');
-      
+
       // Create a mock arguments-like object by modifying a plain object's structure
       // This is a more realistic test case for line 66
       const mockArgs = {
-        callee: function() {},
+        callee: function () {},
         length: 3,
         0: 'a',
-        1: 'b', 
-        2: 'c'
+        1: 'b',
+        2: 'c',
       };
-      
+
       // This may or may not trigger line 66 depending on internal checks,
       // but it tests the arguments detection logic
       const result = getNativeType(mockArgs);
@@ -144,37 +144,39 @@ describe('Native Types', () => {
       // These lines are difficult to test directly in normal usage because
       // most objects either get detected by TYPE_TAG_MAP or return 'object'
       // Let's test what we can realistically test:
-      
+
       // Test stream-like objects
       const streamLike = {
-        pipe: function() { return this; }
+        pipe: function () {
+          return this;
+        },
       };
       const streamResult = getNativeType(streamLike);
       expect(['stream', 'object']).toContain(streamResult);
-      
+
       // Test EventEmitter-like objects
       const emitterLike = {
-        on: function() {},
-        emit: function() {},
-        removeListener: function() {}
+        on: function () {},
+        emit: function () {},
+        removeListener: function () {},
       };
       const emitterResult = getNativeType(emitterLike);
       expect(['eventemitter', 'object']).toContain(emitterResult);
-      
+
       // Test objects with custom toStringTag
       const taggedObj = {};
       Object.defineProperty(taggedObj, Symbol.toStringTag, {
-        value: 'CustomType'
+        value: 'CustomType',
       });
       const taggedResult = getNativeType(taggedObj);
       expect(['customtype', 'object']).toContain(taggedResult);
-      
+
       // Test objects with custom constructors
       function CustomCtor() {}
       const customObj = Object.create(CustomCtor.prototype);
       const customResult = getNativeType(customObj);
       expect(['customctor', 'object']).toContain(customResult);
-      
+
       // These tests ensure the code paths are exercised even if the specific
       // return values may vary depending on JavaScript engine implementation
     });
@@ -183,7 +185,7 @@ describe('Native Types', () => {
       // Test case where constructor is Object (should not return constructor name)
       const obj = {};
       obj.constructor = Object;
-      
+
       // Should continue to other checks, not return constructor name
       expect(getNativeType(obj)).toBe('object');
     });
@@ -207,7 +209,7 @@ describe('Native Types', () => {
         const textNode = document.createTextNode('test');
         expect(getNativeType(textNode)).toBe('node');
       } else {
-        // In Node.js, test the path when Node is undefined  
+        // In Node.js, test the path when Node is undefined
         // Line 129: return false when Node is undefined
         const mockNode = { nodeType: 3 };
         expect(getNativeType(mockNode)).toBe('object');
@@ -218,7 +220,7 @@ describe('Native Types', () => {
       // Test line 102: return 'global'
       // Note: global objects have special toString tags that are mapped in TYPE_TAG_MAP
       // so they may not reach the isGlobal check. Let's test what we can.
-      
+
       // In Node.js, global objects are often detected by their mapped tags first
       // but we can still test the isGlobal function indirectly
       if (typeof globalThis !== 'undefined') {
@@ -227,7 +229,7 @@ describe('Native Types', () => {
         expect(typeof result).toBe('string');
         expect(result).not.toBe('undefined');
       }
-      
+
       if (typeof global !== 'undefined') {
         const result = getNativeType(global);
         expect(typeof result).toBe('string');
@@ -239,7 +241,7 @@ describe('Native Types', () => {
       // Test line 124: return false when HTMLElement is undefined
       const originalHTMLElement = (global as any).HTMLElement;
       delete (global as any).HTMLElement;
-      
+
       try {
         const mockElement = { tagName: 'DIV' };
         // Should return false from isDOMElement and continue to other checks
@@ -255,7 +257,7 @@ describe('Native Types', () => {
       // Test line 129: return false when Node is undefined
       const originalNode = (global as any).Node;
       delete (global as any).Node;
-      
+
       try {
         const mockNode = { nodeType: 3 };
         // Should return false from isDOMNode and continue to other checks
@@ -268,8 +270,10 @@ describe('Native Types', () => {
     });
 
     test('detects arguments object', () => {
-      // eslint-disable-next-line prefer-rest-params -- builds a real arguments object to classify
-      const args = (function(..._args: any[]) { return arguments; })(1, 2, 3);
+      const args = (function (..._args: any[]) {
+        // eslint-disable-next-line prefer-rest-params -- builds a real arguments object to classify
+        return arguments;
+      })(1, 2, 3);
       expect(getNativeType(args)).toBe('arguments');
     });
 
@@ -333,7 +337,7 @@ describe('Native Types', () => {
       const obj = {};
       Object.defineProperty(obj, 'test', {
         get: () => 'value',
-        enumerable: true
+        enumerable: true,
       });
       expect(getNativeType(obj)).toBe('object');
     });
@@ -352,7 +356,7 @@ describe('Native Types', () => {
       const obj = {};
       Object.defineProperty(obj, 'hidden', {
         value: 'secret',
-        enumerable: false
+        enumerable: false,
       });
       expect(getNativeType(obj)).toBe('object');
     });

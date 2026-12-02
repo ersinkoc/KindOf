@@ -1,4 +1,11 @@
-import { toString, toNumber, toBoolean, toBigInt, toSymbol, coerceType } from '../../src/converters';
+import {
+  toString,
+  toNumber,
+  toBoolean,
+  toBigInt,
+  toSymbol,
+  coerceType,
+} from '../../src/converters';
 
 describe('Type Converters', () => {
   describe('toString', () => {

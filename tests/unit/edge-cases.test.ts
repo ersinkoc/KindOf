@@ -11,9 +11,11 @@ describe('Edge Cases and Full Coverage', () => {
     it('should handle errors in toStringTag getter', () => {
       const obj = {};
       Object.defineProperty(obj, Symbol.toStringTag, {
-        get() { throw new Error('toStringTag error'); }
+        get() {
+          throw new Error('toStringTag error');
+        },
       });
-      
+
       expect(getNativeType(obj)).toBe('object');
     });
 
@@ -23,9 +25,15 @@ describe('Edge Cases and Full Coverage', () => {
     });
 
     it('should handle DOM nodes when a DOM Node class exists', () => {
-      class MockNode { nodeType = 3; }
-      class MockElement extends MockNode { override nodeType = 1; }
-      class MockDocument extends MockNode { override nodeType = 9; }
+      class MockNode {
+        nodeType = 3;
+      }
+      class MockElement extends MockNode {
+        override nodeType = 1;
+      }
+      class MockDocument extends MockNode {
+        override nodeType = 9;
+      }
       (globalThis as any).Node = MockNode;
       try {
         expect(getNativeType(new MockElement())).toBe('element');
@@ -66,7 +74,7 @@ describe('Edge Cases and Full Coverage', () => {
     it('should include metadata for typed arrays', () => {
       const typedArray = new Uint16Array(10);
       const details = getDetailedType(typedArray);
-      
+
       expect(details.metadata).toBeDefined();
       expect(details.metadata?.byteLength).toBe(20);
       expect(details.metadata?.length).toBe(10);
@@ -78,9 +86,9 @@ describe('Edge Cases and Full Coverage', () => {
       const problematicObj = {
         get [Symbol.toStringTag]() {
           throw new Error('toStringTag error');
-        }
+        },
       };
-      
+
       expect(checkModernType(problematicObj)).toBeNull();
     });
 
@@ -88,9 +96,9 @@ describe('Edge Cases and Full Coverage', () => {
       const mockProxy = {};
       Object.defineProperty(mockProxy, Symbol.toStringTag, {
         value: 'Proxy',
-        configurable: false
+        configurable: false,
       });
-      
+
       // A Symbol.toStringTag of 'Proxy' is not a proxy
       expect(checkModernType(mockProxy)).toBeNull();
     });
@@ -100,30 +108,30 @@ describe('Edge Cases and Full Coverage', () => {
     it('should handle proxy detection errors in guards', () => {
       const problematicObj = {};
       const originalToString = Object.prototype.toString;
-      
-      Object.prototype.toString = function() {
+
+      Object.prototype.toString = function () {
         if (this === problematicObj) {
           throw new Error('toString error');
         }
         return originalToString.call(this);
       };
-      
+
       expect(guards.isProxy(problematicObj)).toBe(false);
-      
+
       Object.prototype.toString = originalToString;
     });
 
     it('should detect async iterable objects', () => {
       const asyncIterable = {
-        [Symbol.asyncIterator]: function() {
+        [Symbol.asyncIterator]: function () {
           return {
             async next() {
               return { done: true, value: undefined };
-            }
+            },
           };
-        }
+        },
       };
-      
+
       expect(guards.isAsyncIterable(asyncIterable)).toBe(true);
     });
 
@@ -131,7 +139,7 @@ describe('Edge Cases and Full Coverage', () => {
       async function* asyncGen() {
         yield 1;
       }
-      
+
       const gen = asyncGen();
       expect(guards.isAsyncGenerator(gen)).toBe(true);
     });
@@ -149,7 +157,7 @@ describe('Edge Cases and Full Coverage', () => {
     it('should handle error conversion from object without message', () => {
       const obj = { name: 'CustomError' };
       const error = converters.toError(obj);
-      
+
       expect(error).toBeInstanceOf(Error);
       expect(error?.message).toBe('[object Object]');
     });
@@ -157,7 +165,7 @@ describe('Edge Cases and Full Coverage', () => {
     it('should handle typed array conversion from ArrayBuffer', () => {
       const arrayBuffer = new ArrayBuffer(16);
       const result = converters.toTypedArray(arrayBuffer, Float32Array);
-      
+
       expect(result).toBeInstanceOf(Float32Array);
       expect(result?.length).toBe(4);
     });
@@ -167,7 +175,7 @@ describe('Edge Cases and Full Coverage', () => {
     it('should format arrays compactly when requested', () => {
       const arr = [1, 2, 3, 4, 5];
       const result = inspect(arr, { compact: true });
-      
+
       expect(result).toBe('[1, 2, 3, 4, 5]');
     });
 
@@ -176,7 +184,7 @@ describe('Edge Cases and Full Coverage', () => {
       for (let i = 0; i < 10; i++) {
         map.set(i, `value${i}`);
       }
-      
+
       const result = inspect(map, { maxArrayLength: 3 });
       expect(result).toContain('... 7 more items');
     });
@@ -186,7 +194,7 @@ describe('Edge Cases and Full Coverage', () => {
       for (let i = 0; i < 10; i++) {
         set.add(`value${i}`);
       }
-      
+
       const result = inspect(set, { maxArrayLength: 3 });
       expect(result).toContain('... 7 more items');
     });
@@ -195,9 +203,9 @@ describe('Edge Cases and Full Coverage', () => {
       const obj = {
         get errorProp() {
           throw new Error('Property access error');
-        }
+        },
       };
-      
+
       const result = inspect(obj);
       expect(result).toContain('[Error: Property access error]');
     });
@@ -207,14 +215,14 @@ describe('Edge Cases and Full Coverage', () => {
     it('should handle nested object validation', () => {
       const schema = {
         nested: {
-          name: 'string'
-        }
+          name: 'string',
+        },
       };
-      
+
       const data = {
-        nested: 'not-object'
+        nested: 'not-object',
       };
-      
+
       const result = validateSchema(data, schema);
       expect(result.valid).toBe(false);
       expect(result.errors[0]?.expected).toBe('object');
@@ -222,30 +230,30 @@ describe('Edge Cases and Full Coverage', () => {
 
     it('should handle strict mode for unexpected properties', () => {
       const schema = {
-        name: 'string'
+        name: 'string',
       };
-      
+
       const data = {
         name: 'John',
-        extra: 'unexpected'
+        extra: 'unexpected',
       };
-      
+
       const result = validateSchema(data, schema, { strict: true });
       expect(result.valid).toBe(false);
-      expect(result.errors.some(e => e.message.includes('Unexpected property'))).toBe(true);
+      expect(result.errors.some((e) => e.message.includes('Unexpected property'))).toBe(true);
     });
 
     it('should allow extra properties in non-strict mode', () => {
       const schema = {
-        name: 'string'
+        name: 'string',
       };
-      
+
       const data = {
         name: 'John',
         age: 30,
-        extra: 'value'
+        extra: 'value',
       };
-      
+
       const result = validateSchema(data, schema, { strict: false });
       expect(result.valid).toBe(true);
     });

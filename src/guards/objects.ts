@@ -8,7 +8,12 @@ import {
   isSetObject,
   getNodeUtilTypes,
 } from '../core/brand';
-import { getFunctionType, isNodeStream, isEventEmitterLike, isGlobalObject } from '../core/native-types';
+import {
+  getFunctionType,
+  isNodeStream,
+  isEventEmitterLike,
+  isGlobalObject,
+} from '../core/native-types';
 
 /**
  * Runs a guard's checks. Revoked proxies, throwing proxy traps and throwing getters
@@ -64,9 +69,11 @@ const nativeIsError = (Error as { isError?: (value: unknown) => boolean }).isErr
 export function isError(value: unknown): value is Error {
   if (isErrorObject(value)) return true;
   if (value === null || typeof value !== 'object') return false;
-  return safely(() => typeof nativeIsError === 'function'
-    ? nativeIsError(value)
-    : value instanceof Error && Object.prototype.hasOwnProperty.call(value, 'stack'));
+  return safely(() =>
+    typeof nativeIsError === 'function'
+      ? nativeIsError(value)
+      : value instanceof Error && Object.prototype.hasOwnProperty.call(value, 'stack'),
+  );
 }
 
 /**
@@ -82,11 +89,14 @@ export function isArguments(value: unknown): value is IArguments {
 }
 
 export function isBuffer(value: unknown): value is Buffer {
-  return safely(() => typeof Buffer !== 'undefined' &&
-    value !== null &&
-    typeof value === 'object' &&
-    'isBuffer' in Buffer &&
-    (Buffer as typeof Buffer & { isBuffer: (obj: unknown) => boolean }).isBuffer(value));
+  return safely(
+    () =>
+      typeof Buffer !== 'undefined' &&
+      value !== null &&
+      typeof value === 'object' &&
+      'isBuffer' in Buffer &&
+      (Buffer as typeof Buffer & { isBuffer: (obj: unknown) => boolean }).isBuffer(value),
+  );
 }
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -96,10 +106,14 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
     const proto: unknown = Object.getPrototypeOf(value);
     if (proto === null) return true;
 
-    const Ctor: unknown = Object.prototype.hasOwnProperty.call(proto, 'constructor') && (proto as { constructor: unknown }).constructor;
-    return typeof Ctor === 'function' &&
+    const Ctor: unknown =
+      Object.prototype.hasOwnProperty.call(proto, 'constructor') &&
+      (proto as { constructor: unknown }).constructor;
+    return (
+      typeof Ctor === 'function' &&
       Ctor instanceof Ctor &&
-      Function.prototype.toString.call(Ctor) === Function.prototype.toString.call(Object);
+      Function.prototype.toString.call(Ctor) === Function.prototype.toString.call(Object)
+    );
   });
 }
 
@@ -122,40 +136,55 @@ export function isEmptyObject(value: unknown): value is Record<string, never> {
 }
 
 export function hasLength(value: unknown): value is { length: number } {
-  return safely(() => value !== null &&
-    value !== undefined &&
-    (typeof value === 'object' || typeof value === 'string') &&
-    (typeof value === 'string' || 'length' in value) &&
-    typeof (value as any).length === 'number');
+  return safely(
+    () =>
+      value !== null &&
+      value !== undefined &&
+      (typeof value === 'object' || typeof value === 'string') &&
+      (typeof value === 'string' || 'length' in value) &&
+      typeof (value as any).length === 'number',
+  );
 }
 
 export function hasSize(value: unknown): value is { size: number } {
-  return safely(() => value !== null &&
-    value !== undefined &&
-    typeof value === 'object' &&
-    'size' in value &&
-    typeof (value as any).size === 'number');
+  return safely(
+    () =>
+      value !== null &&
+      value !== undefined &&
+      typeof value === 'object' &&
+      'size' in value &&
+      typeof (value as any).size === 'number',
+  );
 }
 
 export function isArrayLike<T = unknown>(value: unknown): value is ArrayLike<T> {
-  return safely(() => value !== null &&
-    value !== undefined &&
-    typeof value !== 'function' &&
-    hasLength(value) &&
-    (value as any).length >= 0 &&
-    (value as any).length <= Number.MAX_SAFE_INTEGER);
+  return safely(
+    () =>
+      value !== null &&
+      value !== undefined &&
+      typeof value !== 'function' &&
+      hasLength(value) &&
+      (value as any).length >= 0 &&
+      (value as any).length <= Number.MAX_SAFE_INTEGER,
+  );
 }
 
 export function isIterable<T = unknown>(value: unknown): value is Iterable<T> {
-  return safely(() => value !== null &&
-    value !== undefined &&
-    typeof (value as any)[Symbol.iterator] === 'function');
+  return safely(
+    () =>
+      value !== null &&
+      value !== undefined &&
+      typeof (value as any)[Symbol.iterator] === 'function',
+  );
 }
 
 export function isAsyncIterable<T = unknown>(value: unknown): value is AsyncIterable<T> {
-  return safely(() => value !== null &&
-    value !== undefined &&
-    typeof (value as any)[Symbol.asyncIterator] === 'function');
+  return safely(
+    () =>
+      value !== null &&
+      value !== undefined &&
+      typeof (value as any)[Symbol.asyncIterator] === 'function',
+  );
 }
 
 /**
@@ -176,46 +205,69 @@ export function isConstructor(value: unknown): value is new (...args: any[]) => 
 }
 
 export function isThenable<T = unknown>(value: unknown): value is PromiseLike<T> {
-  return safely(() => value !== null &&
-    (typeof value === 'object' || typeof value === 'function') &&
-    'then' in value &&
-    typeof (value as any).then === 'function');
+  return safely(
+    () =>
+      value !== null &&
+      (typeof value === 'object' || typeof value === 'function') &&
+      'then' in value &&
+      typeof (value as any).then === 'function',
+  );
 }
 
 export function isObservable(value: unknown): value is { subscribe: (...args: any[]) => any } {
-  return safely(() => value !== null &&
-    typeof value === 'object' &&
-    'subscribe' in value &&
-    typeof (value as any).subscribe === 'function');
+  return safely(
+    () =>
+      value !== null &&
+      typeof value === 'object' &&
+      'subscribe' in value &&
+      typeof (value as any).subscribe === 'function',
+  );
 }
 
 export function isGenerator(value: unknown): value is Generator {
-  return safely(() => value !== null &&
-    typeof value === 'object' &&
-    typeof (value as any).next === 'function' &&
-    typeof (value as any).throw === 'function' &&
-    typeof (value as any).return === 'function');
+  return safely(
+    () =>
+      value !== null &&
+      typeof value === 'object' &&
+      typeof (value as any).next === 'function' &&
+      typeof (value as any).throw === 'function' &&
+      typeof (value as any).return === 'function',
+  );
 }
 
 export function isAsyncGenerator(value: unknown): value is AsyncGenerator {
-  return safely(() => value !== null &&
-    typeof value === 'object' &&
-    typeof (value as any).next === 'function' &&
-    typeof (value as any).throw === 'function' &&
-    typeof (value as any).return === 'function' &&
-    isAsyncIterable(value));
+  return safely(
+    () =>
+      value !== null &&
+      typeof value === 'object' &&
+      typeof (value as any).next === 'function' &&
+      typeof (value as any).throw === 'function' &&
+      typeof (value as any).return === 'function' &&
+      isAsyncIterable(value),
+  );
 }
 
 export function isGeneratorFunction(value: unknown): value is GeneratorFunction {
-  return typeof value === 'function' && getFunctionType(value as (...args: any[]) => any) === 'generatorfunction';
+  return (
+    typeof value === 'function' &&
+    getFunctionType(value as (...args: any[]) => any) === 'generatorfunction'
+  );
 }
 
 export function isAsyncFunction(value: unknown): value is (...args: any[]) => Promise<unknown> {
-  return typeof value === 'function' && getFunctionType(value as (...args: any[]) => any) === 'asyncfunction';
+  return (
+    typeof value === 'function' &&
+    getFunctionType(value as (...args: any[]) => any) === 'asyncfunction'
+  );
 }
 
-export function isAsyncGeneratorFunction(value: unknown): value is (...args: any[]) => AsyncGenerator {
-  return typeof value === 'function' && getFunctionType(value as (...args: any[]) => any) === 'asyncgeneratorfunction';
+export function isAsyncGeneratorFunction(
+  value: unknown,
+): value is (...args: any[]) => AsyncGenerator {
+  return (
+    typeof value === 'function' &&
+    getFunctionType(value as (...args: any[]) => any) === 'asyncgeneratorfunction'
+  );
 }
 
 /**

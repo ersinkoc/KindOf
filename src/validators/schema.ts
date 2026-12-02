@@ -1,10 +1,15 @@
 import { kindOfCore, matchesType, describeType } from '../core/kind-of';
-import type { ValidationResult, ValidationError, ValidationOptions, SchemaType } from '../types/schema';
+import type {
+  ValidationResult,
+  ValidationError,
+  ValidationOptions,
+  SchemaType,
+} from '../types/schema';
 
 export function validateSchema(
   value: unknown,
   schema: SchemaType,
-  options: ValidationOptions = {}
+  options: ValidationOptions = {},
 ): ValidationResult {
   const errors: ValidationError[] = [];
   const context = {
@@ -26,7 +31,7 @@ function validateValue(
   value: unknown,
   schema: SchemaType,
   context: { path: string; strict: boolean; coerce: boolean; partial: boolean },
-  errors: ValidationError[]
+  errors: ValidationError[],
 ): void {
   if (typeof schema === 'string') {
     // Simple type check
@@ -54,12 +59,7 @@ function validateValue(
     const itemSchema = schema[0];
     if (itemSchema) {
       value.forEach((item, index) => {
-        validateValue(
-          item,
-          itemSchema,
-          { ...context, path: `${context.path}[${index}]` },
-          errors
-        );
+        validateValue(item, itemSchema, { ...context, path: `${context.path}[${index}]` }, errors);
       });
     }
   } else if (schema && typeof schema === 'object') {
@@ -162,7 +162,7 @@ function readProperty(obj: Record<string, unknown>, key: string): unknown {
 
 export function createValidator(
   schema: SchemaType,
-  options?: ValidationOptions
+  options?: ValidationOptions,
 ): (value: unknown) => ValidationResult {
   return (value: unknown) => validateSchema(value, schema, options);
 }

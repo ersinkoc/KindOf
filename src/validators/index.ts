@@ -1,10 +1,10 @@
 export { validateSchema, createValidator } from './schema';
-export type { 
-  SchemaType, 
-  SchemaObject, 
-  SchemaArray, 
-  ValidationResult, 
-  ValidationError, 
+export type {
+  SchemaType,
+  SchemaObject,
+  SchemaArray,
+  ValidationResult,
+  ValidationError,
   ValidationWarning,
-  ValidationOptions 
+  ValidationOptions,
 } from '../types/schema';

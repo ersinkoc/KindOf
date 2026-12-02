@@ -11,7 +11,7 @@ export function coerceType<T extends TypeName>(input: unknown, targetType: T): T
   // the result is always a real primitive for primitive targets.
   const value = unboxPrimitive(input);
   const currentType = kindOfCore(value);
-  
+
   if (currentType === targetType) {
     return value as TypeMap[T];
   }
@@ -34,7 +34,7 @@ export function coerceType<T extends TypeName>(input: unknown, targetType: T): T
     case 'array':
       if (currentType === 'object' && value !== null) {
         const arr = Array.from(value as any);
-        return arr.length > 0 ? arr as TypeMap[T] : null;
+        return arr.length > 0 ? (arr as TypeMap[T]) : null;
       }
       return null;
     case 'object':
@@ -49,7 +49,7 @@ export function coerceType<T extends TypeName>(input: unknown, targetType: T): T
     case 'date':
       if (currentType === 'string') {
         const date = new Date(value as string);
-        return isNaN(date.getTime()) ? null : date as TypeMap[T];
+        return isNaN(date.getTime()) ? null : (date as TypeMap[T]);
       }
       return null;
     default:

@@ -8,21 +8,9 @@ export const PRIMITIVE_TYPES = [
   'bigint',
 ] as const;
 
-export const OBJECT_TYPES = [
-  'object',
-  'array',
-  'function',
-  'date',
-  'regexp',
-  'error',
-] as const;
+export const OBJECT_TYPES = ['object', 'array', 'function', 'date', 'regexp', 'error'] as const;
 
-export const COLLECTION_TYPES = [
-  'map',
-  'set',
-  'weakmap',
-  'weakset',
-] as const;
+export const COLLECTION_TYPES = ['map', 'set', 'weakmap', 'weakset'] as const;
 
 export const TYPED_ARRAY_TYPES = [
   'int8array',
@@ -49,23 +37,11 @@ export const MODERN_TYPES = [
   'sharedarraybuffer',
 ] as const;
 
-export const NODE_TYPES = [
-  'buffer',
-  'stream',
-  'eventemitter',
-] as const;
+export const NODE_TYPES = ['buffer', 'stream', 'eventemitter'] as const;
 
-export const DOM_TYPES = [
-  'element',
-  'node',
-  'window',
-  'document',
-] as const;
+export const DOM_TYPES = ['element', 'node', 'window', 'document'] as const;
 
-export const SPECIAL_TYPES = [
-  'arguments',
-  'global',
-] as const;
+export const SPECIAL_TYPES = ['arguments', 'global'] as const;
 
 export const ALL_TYPES = [
   ...PRIMITIVE_TYPES,
@@ -78,15 +54,15 @@ export const ALL_TYPES = [
   ...SPECIAL_TYPES,
 ] as const;
 
-export type PrimitiveType = typeof PRIMITIVE_TYPES[number];
-export type ObjectType = typeof OBJECT_TYPES[number];
-export type CollectionType = typeof COLLECTION_TYPES[number];
-export type TypedArrayType = typeof TYPED_ARRAY_TYPES[number];
-export type ModernType = typeof MODERN_TYPES[number];
-export type NodeType = typeof NODE_TYPES[number];
-export type DOMType = typeof DOM_TYPES[number];
-export type SpecialType = typeof SPECIAL_TYPES[number];
-export type TypeName = typeof ALL_TYPES[number];
+export type PrimitiveType = (typeof PRIMITIVE_TYPES)[number];
+export type ObjectType = (typeof OBJECT_TYPES)[number];
+export type CollectionType = (typeof COLLECTION_TYPES)[number];
+export type TypedArrayType = (typeof TYPED_ARRAY_TYPES)[number];
+export type ModernType = (typeof MODERN_TYPES)[number];
+export type NodeType = (typeof NODE_TYPES)[number];
+export type DOMType = (typeof DOM_TYPES)[number];
+export type SpecialType = (typeof SPECIAL_TYPES)[number];
+export type TypeName = (typeof ALL_TYPES)[number];
 
 export const TYPE_TAG_MAP: Record<string, TypeName> = {
   '[object Arguments]': 'arguments',

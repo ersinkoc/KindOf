@@ -15,7 +15,7 @@ describe('Utils', () => {
     test('should enable and disable', () => {
       monitor.enable();
       expect(monitor.isEnabled()).toBe(true);
-      
+
       monitor.disable();
       expect(monitor.isEnabled()).toBe(false);
     });
@@ -24,7 +24,7 @@ describe('Utils', () => {
       monitor.enable();
       const stopTimer = monitor.startTimer('test');
       stopTimer();
-      
+
       const metrics = monitor.getMetrics('test') as utils.PerformanceMetrics;
       expect(metrics.totalCalls).toBe(1);
       expect(metrics.totalTime).toBeGreaterThan(0);
@@ -33,7 +33,7 @@ describe('Utils', () => {
     test('should not record metrics when disabled', () => {
       const stopTimer = monitor.startTimer('test');
       stopTimer();
-      
+
       const metrics = monitor.getMetrics('test') as utils.PerformanceMetrics;
       expect(metrics.totalCalls).toBe(0);
     });
@@ -42,7 +42,7 @@ describe('Utils', () => {
       monitor.enable();
       monitor.recordCacheHit('test');
       monitor.recordCacheMiss('test');
-      
+
       const metrics = monitor.getMetrics('test') as utils.PerformanceMetrics;
       expect(metrics.cacheHits).toBe(1);
       expect(metrics.cacheMisses).toBe(1);
@@ -52,7 +52,7 @@ describe('Utils', () => {
       monitor.enable();
       monitor.startTimer('test')();
       monitor.reset('test');
-      
+
       const metrics = monitor.getMetrics('test') as utils.PerformanceMetrics;
       expect(metrics.totalCalls).toBe(0);
     });
@@ -61,7 +61,7 @@ describe('Utils', () => {
       monitor.enable();
       monitor.startTimer('test')();
       monitor.recordCacheHit('test');
-      
+
       const report = monitor.getReport();
       expect(report).toContain('Performance Report');
       expect(report).toContain('test:');
@@ -72,7 +72,7 @@ describe('Utils', () => {
       monitor.enable();
       monitor.startTimer('test1')();
       monitor.startTimer('test2')();
-      
+
       // Line 86: return new Map(this.metrics) when no operation specified
       const allMetrics = monitor.getMetrics() as Map<string, utils.PerformanceMetrics>;
       expect(allMetrics).toBeInstanceOf(Map);
@@ -84,13 +84,15 @@ describe('Utils', () => {
       monitor.enable();
       monitor.startTimer('test1')();
       monitor.startTimer('test2')();
-      
+
       // Verify metrics exist
-      expect((monitor.getMetrics() as Map<string, utils.PerformanceMetrics>).size).toBeGreaterThan(0);
-      
+      expect((monitor.getMetrics() as Map<string, utils.PerformanceMetrics>).size).toBeGreaterThan(
+        0,
+      );
+
       // Line 93: this.metrics.clear() when no operation specified
       monitor.reset();
-      
+
       // All metrics should be cleared
       expect((monitor.getMetrics() as Map<string, utils.PerformanceMetrics>).size).toBe(0);
     });
@@ -99,10 +101,10 @@ describe('Utils', () => {
       monitor.enable();
       monitor.startTimer('test1')();
       monitor.startTimer('test2')();
-      
+
       // Reset only test1
       monitor.reset('test1');
-      
+
       const allMetrics = monitor.getMetrics() as Map<string, utils.PerformanceMetrics>;
       expect(allMetrics.has('test1')).toBe(false);
       expect(allMetrics.has('test2')).toBe(true);
@@ -114,26 +116,26 @@ describe('Utils', () => {
       // before trying to get it, but we test the error path for completeness
       const testMonitor = new utils.PerformanceMonitor();
       testMonitor.enable();
-      
+
       // Mock the internal metrics map to simulate a failure
       const originalGet = Map.prototype.get;
       const mockGet = vi.fn().mockReturnValue(undefined);
-      
+
       // Replace the get method temporarily
       Object.defineProperty(testMonitor['metrics'], 'get', {
         value: mockGet,
-        configurable: true
+        configurable: true,
       });
-      
+
       // This should trigger the error on line 77
       expect(() => {
         testMonitor['getOrCreateMetric']('test');
       }).toThrow("Metric 'test' should exist after creation");
-      
+
       // Restore original method
       Object.defineProperty(testMonitor['metrics'], 'get', {
         value: originalGet,
-        configurable: true
+        configurable: true,
       });
     });
   });
@@ -154,7 +156,7 @@ describe('Utils', () => {
 
     test('should inspect objects', () => {
       expect(utils.inspect({})).toBe('{}');
-      expect(utils.inspect({ a: 1 })).toBe("{a: 1}");
+      expect(utils.inspect({ a: 1 })).toBe('{a: 1}');
     });
 
     test('should handle circular references', () => {
@@ -167,7 +169,7 @@ describe('Utils', () => {
     test('should inspect functions', () => {
       function testFunc() {}
       expect(utils.inspect(testFunc)).toBe('[Function: testFunc]');
-      
+
       const arrow = () => {};
       expect(utils.inspect(arrow)).toBe('[Function: arrow]');
     });
@@ -199,18 +201,18 @@ describe('Utils', () => {
       expect(utils.getTypeCategory('map')).toBe('collection');
       expect(utils.getTypeCategory('int8array')).toBe('typedarray');
       expect(utils.getTypeCategory('promise')).toBe('modern');
-      
+
       // Test lines 41-49: additional categories including DOM and special fallback
       expect(utils.getTypeCategory('buffer')).toBe('node');
       expect(utils.getTypeCategory('stream')).toBe('node');
       expect(utils.getTypeCategory('eventemitter')).toBe('node');
-      
+
       // Test lines 45-47: DOM types category
       expect(utils.getTypeCategory('element')).toBe('dom');
       expect(utils.getTypeCategory('node')).toBe('dom');
       expect(utils.getTypeCategory('window')).toBe('dom');
       expect(utils.getTypeCategory('document')).toBe('dom');
-      
+
       // Test line 49: special fallback category
       expect(utils.getTypeCategory('proxy')).toBe('special');
       expect(utils.getTypeCategory('global')).toBe('special');
@@ -292,7 +294,7 @@ describe('Utils', () => {
 
     test('should partition arrays', () => {
       const values = [1, 2, 3, 4, 5];
-      const [evens, odds] = utils.partition(values, x => (x as number) % 2 === 0);
+      const [evens, odds] = utils.partition(values, (x) => (x as number) % 2 === 0);
       expect(evens).toEqual([2, 4]);
       expect(odds).toEqual([1, 3, 5]);
     });
@@ -308,11 +310,11 @@ describe('Utils', () => {
       // Test lines 125-126: createTypeMap function
       const values = [1, 'two', 3, 'four', true];
       const typeMap = utils.createTypeMap(values);
-      
+
       // createTypeMap should return the same as groupByType
       const groupByResult = utils.groupByType(values);
       expect(typeMap).toEqual(groupByResult);
-      
+
       // Verify the actual content
       expect(typeMap.get('number')).toEqual([1, 3]);
       expect(typeMap.get('string')).toEqual(['two', 'four']);

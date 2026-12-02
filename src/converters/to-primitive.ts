@@ -29,7 +29,7 @@ function safeJson(value: unknown): string {
 export function toString(input: unknown): string {
   const value = unboxPrimitive(input);
   const type = kindOfCore(value);
-  
+
   switch (type) {
     case 'string':
       return value as string;
@@ -62,7 +62,7 @@ export function toString(input: unknown): string {
 export function toNumber(input: unknown): number | null {
   const value = unboxPrimitive(input);
   const type = kindOfCore(value);
-  
+
   switch (type) {
     case 'number':
       return value as number;
@@ -76,8 +76,8 @@ export function toNumber(input: unknown): number | null {
       return 0;
     case 'bigint': {
       const bigIntValue = Number(value);
-      return bigIntValue > Number.MAX_SAFE_INTEGER || bigIntValue < Number.MIN_SAFE_INTEGER 
-        ? null 
+      return bigIntValue > Number.MAX_SAFE_INTEGER || bigIntValue < Number.MIN_SAFE_INTEGER
+        ? null
         : bigIntValue;
     }
     case 'date': {
@@ -92,13 +92,20 @@ export function toNumber(input: unknown): number | null {
 export function toBoolean(input: unknown): boolean {
   const value = unboxPrimitive(input);
   const type = kindOfCore(value);
-  
+
   switch (type) {
     case 'boolean':
       return value as boolean;
     case 'string': {
       const str = (value as string).toLowerCase();
-      return str !== '' && str !== 'false' && str !== '0' && str !== 'no' && str !== 'null' && str !== 'undefined';
+      return (
+        str !== '' &&
+        str !== 'false' &&
+        str !== '0' &&
+        str !== 'no' &&
+        str !== 'null' &&
+        str !== 'undefined'
+      );
     }
     case 'number':
       return value !== 0 && !isNaN(value as number);
@@ -121,7 +128,7 @@ export function toBoolean(input: unknown): boolean {
 export function toBigInt(input: unknown): bigint | null {
   const value = unboxPrimitive(input);
   const type = kindOfCore(value);
-  
+
   switch (type) {
     case 'bigint':
       return value as bigint;
@@ -146,7 +153,7 @@ export function toBigInt(input: unknown): bigint | null {
 export function toSymbol(input: unknown): symbol {
   const value = unboxPrimitive(input);
   const type = kindOfCore(value);
-  
+
   switch (type) {
     case 'symbol':
       return value as symbol;

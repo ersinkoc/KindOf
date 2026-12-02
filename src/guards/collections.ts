@@ -21,7 +21,9 @@ export function isSet<T = any>(value: unknown): value is Set<T> {
   return isSetObject(value);
 }
 
-export function isWeakMap<K extends object = object, V = any>(value: unknown): value is WeakMap<K, V> {
+export function isWeakMap<K extends object = object, V = any>(
+  value: unknown,
+): value is WeakMap<K, V> {
   return isWeakMapObject(value);
 }
 
@@ -90,15 +92,15 @@ export function isBigUint64Array(value: unknown): value is BigUint64Array {
 }
 
 // Helper type definition
-type TypedArray = 
-  | Int8Array 
-  | Uint8Array 
-  | Uint8ClampedArray 
-  | Int16Array 
-  | Uint16Array 
-  | Int32Array 
-  | Uint32Array 
-  | Float32Array 
-  | Float64Array 
-  | BigInt64Array 
+type TypedArray =
+  | Int8Array
+  | Uint8Array
+  | Uint8ClampedArray
+  | Int16Array
+  | Uint16Array
+  | Int32Array
+  | Uint32Array
+  | Float32Array
+  | Float64Array
+  | BigInt64Array
   | BigUint64Array;

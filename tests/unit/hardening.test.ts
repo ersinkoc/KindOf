@@ -39,7 +39,14 @@ import {
 } from '../../src';
 import * as guards from '../../src/guards';
 import { getNativeType, getFunctionType } from '../../src/core/native-types';
-import { unboxPrimitive, isBoxedPrimitive, typedArrayName, isPromiseObject, safeTag, hasNoStringTag } from '../../src/core/brand';
+import {
+  unboxPrimitive,
+  isBoxedPrimitive,
+  typedArrayName,
+  isPromiseObject,
+  safeTag,
+  hasNoStringTag,
+} from '../../src/core/brand';
 
 function args(..._rest: unknown[]): IArguments {
   // eslint-disable-next-line prefer-rest-params -- builds a real arguments object to classify
@@ -73,7 +80,11 @@ describe('kindOf: every value kind', () => {
     ['Object(Symbol())', Object(Symbol('s')), 'symbol'],
     ['plain object', { a: 1 }, 'object'],
     ['null-prototype object', Object.create(null), 'object'],
-    ['null-prototype with constructor key', Object.assign(Object.create(null), { constructor: 'x' }), 'object'],
+    [
+      'null-prototype with constructor key',
+      Object.assign(Object.create(null), { constructor: 'x' }),
+      'object',
+    ],
     ['array', [1], 'array'],
     ['arguments', args(1, 2), 'arguments'],
     ['function', function named() {}, 'function'],
@@ -151,14 +162,32 @@ describe('kindOf: every value kind', () => {
   });
 
   test('throwing getPrototypeOf trap does not throw', () => {
-    const hostile = new Proxy({}, {
-      getPrototypeOf() { throw new Error('trap'); },
-      get() { throw new Error('trap'); },
-    });
+    const hostile = new Proxy(
+      {},
+      {
+        getPrototypeOf() {
+          throw new Error('trap');
+        },
+        get() {
+          throw new Error('trap');
+        },
+      },
+    );
     expect(kindOf(hostile)).toBe('object');
-    const hostileFn = new Proxy(function () {}, { getPrototypeOf() { throw new Error('trap'); } });
+    const hostileFn = new Proxy(function () {}, {
+      getPrototypeOf() {
+        throw new Error('trap');
+      },
+    });
     expect(kindOf(hostileFn)).toBe('function');
-    const tagged = new Proxy({ [Symbol.toStringTag]: 'Odd' }, { getPrototypeOf() { throw new Error('trap'); } });
+    const tagged = new Proxy(
+      { [Symbol.toStringTag]: 'Odd' },
+      {
+        getPrototypeOf() {
+          throw new Error('trap');
+        },
+      },
+    );
     expect(kindOf(tagged)).toBe('object');
   });
 });
@@ -177,7 +206,22 @@ describe('spoofing cannot fake built-in types', () => {
   });
 
   test('Symbol.toStringTag naming a built-in is ignored', () => {
-    for (const tag of ['Array', 'Date', 'Null', 'Undefined', 'String', 'Promise', 'Map', 'Error', 'Arguments', 'Proxy', 'BigInt', 'Uint8Array', 'Window', 'HTMLDocument']) {
+    for (const tag of [
+      'Array',
+      'Date',
+      'Null',
+      'Undefined',
+      'String',
+      'Promise',
+      'Map',
+      'Error',
+      'Arguments',
+      'Proxy',
+      'BigInt',
+      'Uint8Array',
+      'Window',
+      'HTMLDocument',
+    ]) {
       const value = { [Symbol.toStringTag]: tag };
       expect(kindOf(value)).toBe('object');
       expect(isType(value, 'date')).toBe(false);
@@ -205,16 +249,23 @@ describe('spoofing cannot fake built-in types', () => {
     expect(kindOf(tagged(new ArrayBuffer(1), 'Foo'))).toBe('arraybuffer');
     expect(kindOf(tagged(new SharedArrayBuffer(1), 'Foo'))).toBe('sharedarraybuffer');
     expect(kindOf(tagged(new DataView(new ArrayBuffer(1)), 'Foo'))).toBe('dataview');
-    expect(kindOf(Object.defineProperty(new Uint16Array(1), Symbol.toStringTag, { value: 'Foo' }))).toBe('uint16array');
+    expect(
+      kindOf(Object.defineProperty(new Uint16Array(1), Symbol.toStringTag, { value: 'Foo' })),
+    ).toBe('uint16array');
   });
 
   test('function source text and own toString are not trusted', () => {
     const fake = Object.assign(function () {}, { toString: () => 'async function x() {}' });
     expect(kindOf(fake)).toBe('function');
     expect(guards.isAsyncFunction(fake)).toBe(false);
-    const tagged = Object.defineProperty(function () {}, Symbol.toStringTag, { value: 'AsyncFunction' });
+    const tagged = Object.defineProperty(function () {}, Symbol.toStringTag, {
+      value: 'AsyncFunction',
+    });
     expect(kindOf(tagged)).toBe('function');
-    const reparented = Object.setPrototypeOf(function () {}, Object.getPrototypeOf(async function () {}));
+    const reparented = Object.setPrototypeOf(
+      function () {},
+      Object.getPrototypeOf(async function () {}),
+    );
     Object.defineProperty(reparented, Symbol.toStringTag, { value: 'GeneratorFunction' });
     expect(getFunctionType(reparented)).toBe('function');
     class Base {}
@@ -228,7 +279,9 @@ describe('spoofing cannot fake built-in types', () => {
     expect(kindOf(thenable)).toBe('object');
     expect(guards.isPromise(thenable)).toBe(false);
     expect(guards.isThenable(thenable)).toBe(true);
-    expect(isPromiseObject(Object.assign({ then() {} }, { [Symbol.toStringTag]: 'Promise' }))).toBe(false);
+    expect(isPromiseObject(Object.assign({ then() {} }, { [Symbol.toStringTag]: 'Promise' }))).toBe(
+      false,
+    );
     expect(isPromiseObject('x')).toBe(false);
   });
 
@@ -301,7 +354,9 @@ describe('cross-realm values', () => {
     expect(guards.isURIError(realm('new URIError("x")'))).toBe(true);
     expect(guards.isTypeError(new TypeError('x'))).toBe(true);
     expect(guards.isTypeError({})).toBe(false);
-    const hostile = realm('(() => { const e = new TypeError("x"); Object.defineProperty(e, "constructor", { get() { throw new Error("no"); } }); return e; })()');
+    const hostile = realm(
+      '(() => { const e = new TypeError("x"); Object.defineProperty(e, "constructor", { get() { throw new Error("no"); } }); return e; })()',
+    );
     expect(guards.isTypeError(hostile)).toBe(false);
   });
 
@@ -322,7 +377,9 @@ describe('isType / assertType / ensureType narrowing', () => {
     expect(isType(false, 'boolean')).toBe(true);
     expect(isType(null, 'null')).toBe(true);
     expect(ensureType(boxed, 'boolean', true)).toBe(true);
-    expect(() => assertType(new Number(1), 'number')).toThrow('Expected type "number" but got "number object"');
+    expect(() => assertType(new Number(1), 'number')).toThrow(
+      'Expected type "number" but got "number object"',
+    );
     expect(() => assertType(1, 'string')).toThrow('Expected type "string" but got "number"');
   });
 
@@ -375,7 +432,11 @@ describe('guards', () => {
 
   test('isProxy is false without process.getBuiltinModule', async () => {
     const original = Object.getOwnPropertyDescriptor(process, 'getBuiltinModule');
-    Object.defineProperty(process, 'getBuiltinModule', { value: undefined, configurable: true, writable: true });
+    Object.defineProperty(process, 'getBuiltinModule', {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
     try {
       {
         // A fresh module instance reads process.getBuiltinModule again
@@ -384,7 +445,9 @@ describe('guards', () => {
         expect(isolated.isProxy(new Proxy({}, {}))).toBe(false);
       }
       Object.defineProperty(process, 'getBuiltinModule', {
-        value: () => { throw new Error('blocked'); },
+        value: () => {
+          throw new Error('blocked');
+        },
         configurable: true,
         writable: true,
       });
@@ -394,7 +457,11 @@ describe('guards', () => {
         const isolated = await import('../../src/guards/objects');
         expect(isolated.isProxy(new Proxy({}, {}))).toBe(false);
       }
-      Object.defineProperty(process, 'getBuiltinModule', { value: () => ({}), configurable: true, writable: true });
+      Object.defineProperty(process, 'getBuiltinModule', {
+        value: () => ({}),
+        configurable: true,
+        writable: true,
+      });
       {
         // A fresh module instance reads process.getBuiltinModule again
         vi.resetModules();
@@ -476,9 +543,15 @@ describe('getDetailedType', () => {
 
   test('throwing getters fall back to defaults', () => {
     const hostile = {
-      get constructor(): never { throw new Error('no'); },
-      get [Symbol.iterator](): never { throw new Error('no'); },
-      get [Symbol.toStringTag](): never { throw new Error('no'); },
+      get constructor(): never {
+        throw new Error('no');
+      },
+      get [Symbol.iterator](): never {
+        throw new Error('no');
+      },
+      get [Symbol.toStringTag](): never {
+        throw new Error('no');
+      },
     };
     const detail = getDetailedType(hostile);
     expect(detail.constructor).toBeNull();
@@ -525,11 +598,17 @@ describe('converters', () => {
     circular.push(circular);
     expect(typeof toString(circular)).toBe('string');
     expect(toString({ n: 1n })).toBe('[object Object]');
-    expect(toString(Object.assign(Object.create(null), { [Symbol.toStringTag]: 'Bare' }))).toBe('[object Bare]');
+    expect(toString(Object.assign(Object.create(null), { [Symbol.toStringTag]: 'Bare' }))).toBe(
+      '[object Bare]',
+    );
     expect(toString({ toJSON: () => undefined })).toBe('[object Object]');
     const hostile = new Proxy(Object.create(null), {
-      get() { throw new Error('no'); },
-      getPrototypeOf() { throw new Error('no'); },
+      get() {
+        throw new Error('no');
+      },
+      getPrototypeOf() {
+        throw new Error('no');
+      },
     });
     expect(toString(hostile)).toBe('[object Object]');
     expect(toString(async () => 1)).toContain('async');
@@ -544,7 +623,11 @@ describe('converters', () => {
   });
 
   test('toPromise adopts thenables instead of returning them', async () => {
-    const thenable = { then(resolve: (v: number) => void) { resolve(7); } };
+    const thenable = {
+      then(resolve: (v: number) => void) {
+        resolve(7);
+      },
+    };
     const result = toPromise(thenable);
     expect(result).toBeInstanceOf(Promise);
     await expect(result).resolves.toBe(7);
@@ -556,13 +639,19 @@ describe('inspect', () => {
     expect(inspect(async function foo() {})).toBe('[AsyncFunction: foo]');
     expect(inspect(function* gen() {})).toBe('[GeneratorFunction: gen]');
     expect(inspect(async function* agen() {})).toBe('[AsyncGeneratorFunction: agen]');
-    const unnamed = Object.defineProperty(function () {}, 'name', { get() { throw new Error('no'); } });
+    const unnamed = Object.defineProperty(function () {}, 'name', {
+      get() {
+        throw new Error('no');
+      },
+    });
     expect(inspect(unnamed)).toBe('[Function: anonymous]');
   });
 
   test('generic values', () => {
     expect(inspect(Buffer.from('x'))).toBe('Buffer {}');
-    expect(inspect(Object.assign(Object.create(null), { [Symbol.toStringTag]: 'Bare' }))).toBe('[bare]');
+    expect(inspect(Object.assign(Object.create(null), { [Symbol.toStringTag]: 'Bare' }))).toBe(
+      '[bare]',
+    );
     expect(inspectType(new Boolean(true))).toContain('Type: boolean');
   });
 });
@@ -572,26 +661,34 @@ describe('validateSchema', () => {
     expect(validateSchema(Object.create({ name: 42 }), { name: 'string' }).valid).toBe(false);
     expect(validateSchema(Object.create({ name: 'x' }), { name: 'string' }).valid).toBe(true);
     class Person {
-      get name(): string { return 'x'; }
+      get name(): string {
+        return 'x';
+      }
     }
     expect(validateSchema(new Person(), { name: 'string' }).valid).toBe(true);
   });
 
   test('strict mode only flags own keys missing from the schema', () => {
     const result = validateSchema({ a: 1, extra: true }, { a: 'number' });
-    expect(result.errors.map(e => e.path)).toEqual(['extra']);
-    expect(validateSchema({ toString: 'x' }, { a: 'number' }, { partial: true }).errors[0]?.message).toBe('Unexpected property "toString"');
+    expect(result.errors.map((e) => e.path)).toEqual(['extra']);
+    expect(
+      validateSchema({ toString: 'x' }, { a: 'number' }, { partial: true }).errors[0]?.message,
+    ).toBe('Unexpected property "toString"');
   });
 
   test('missing and partial', () => {
-    expect(validateSchema({}, { a: { b: 'number' } }).errors[0]).toMatchObject({ path: 'a', expected: 'object' });
+    expect(validateSchema({}, { a: { b: 'number' } }).errors[0]).toMatchObject({
+      path: 'a',
+      expected: 'object',
+    });
     expect(validateSchema({}, { a: 'number' }, { partial: true }).valid).toBe(true);
     expect(validateSchema({ a: 1 }, { a: undefined as any }).valid).toBe(true);
   });
 });
 
 describe('plugins', () => {
-  const plugin = () => createPlugin({ name: 'p', version: '1', types: { one: (v: unknown) => v === 1 } });
+  const plugin = () =>
+    createPlugin({ name: 'p', version: '1', types: { one: (v: unknown) => v === 1 } });
 
   test('unuse removes prefixed types and allows re-registration', () => {
     const kind = createKindOfInstance();
@@ -606,7 +703,11 @@ describe('plugins', () => {
   test('a conflicting use() changes nothing', () => {
     const kind = createKindOfInstance();
     kind.defineType('b', () => false);
-    const conflicting = createPlugin({ name: 'c', version: '1', types: { a: (v: unknown) => v === 1, b: () => true } });
+    const conflicting = createPlugin({
+      name: 'c',
+      version: '1',
+      types: { a: (v: unknown) => v === 1, b: () => true },
+    });
     expect(() => kind.use(conflicting)).toThrow('Type "b" is already defined');
     expect(kind.hasType('a')).toBe(false);
     expect(() => kind.use(createPlugin({ name: 'c', version: '1', types: {} }))).not.toThrow();
@@ -616,7 +717,9 @@ describe('plugins', () => {
     const kind = createKindOfInstance();
     kind.use(plugin());
     const replacement = (v: unknown) => v === 2;
-    kind.use(createPlugin({ name: 'q', version: '1', types: { one: replacement } }), { override: true });
+    kind.use(createPlugin({ name: 'q', version: '1', types: { one: replacement } }), {
+      override: true,
+    });
     expect(kind(1)).toBe('number');
     expect(kind(2)).toBe('one');
     kind.unuse('p');
@@ -637,7 +740,18 @@ describe('internal helpers', () => {
     expect(typedArrayName([])).toBeUndefined();
     expect(typedArrayName(null)).toBeUndefined();
     expect(safeTag(revokedProxy({}))).toBe('[object Object]');
-    expect(hasNoStringTag(new Proxy({}, { get() { throw new Error('no'); } }))).toBe(false);
+    expect(
+      hasNoStringTag(
+        new Proxy(
+          {},
+          {
+            get() {
+              throw new Error('no');
+            },
+          },
+        ),
+      ),
+    ).toBe(false);
     expect(getNativeType(revokedProxy({}))).toBe('object');
   });
 });
@@ -645,14 +759,26 @@ describe('internal helpers', () => {
 describe('performance', () => {
   test('function detection does not depend on source size', () => {
     // eslint-disable-next-line @typescript-eslint/no-implied-eval -- creates a function from source on purpose
-    const big = new Function(`let a = 0;\n${'a = a + 1;\n'.repeat(20000)} return a;`) as () => number;
+    const big = new Function(
+      `let a = 0;\n${'a = a + 1;\n'.repeat(20000)} return a;`,
+    ) as () => number;
     const start = performance.now();
     for (let i = 0; i < 20000; i++) kindOf(big);
     expect(performance.now() - start).toBeLessThan(500);
   });
 
   test('hot paths stay fast', () => {
-    const values = [1, 'x', [], {}, () => {}, new Date(), new Map(), new Uint8Array(1), new (class Foo {})()];
+    const values = [
+      1,
+      'x',
+      [],
+      {},
+      () => {},
+      new Date(),
+      new Map(),
+      new Uint8Array(1),
+      new (class Foo {})(),
+    ];
     const start = performance.now();
     for (let i = 0; i < 20000; i++) {
       for (const value of values) kindOf(value);
@@ -664,10 +790,28 @@ describe('performance', () => {
 describe('guards on revoked proxies and Object.prototype key names', () => {
   test('is*/has* guards return false for revoked proxies instead of throwing', () => {
     const names = [
-      'isArray', 'isError', 'isBuffer', 'isPlainObject', 'isEmpty', 'isEmptyArray', 'isEmptyObject',
-      'hasLength', 'hasSize', 'isArrayLike', 'isIterable', 'isAsyncIterable', 'isThenable',
-      'isObservable', 'isGenerator', 'isAsyncGenerator', 'isTypeError', 'isRangeError',
-      'isSyntaxError', 'isReferenceError', 'isEvalError', 'isURIError',
+      'isArray',
+      'isError',
+      'isBuffer',
+      'isPlainObject',
+      'isEmpty',
+      'isEmptyArray',
+      'isEmptyObject',
+      'hasLength',
+      'hasSize',
+      'isArrayLike',
+      'isIterable',
+      'isAsyncIterable',
+      'isThenable',
+      'isObservable',
+      'isGenerator',
+      'isAsyncGenerator',
+      'isTypeError',
+      'isRangeError',
+      'isSyntaxError',
+      'isReferenceError',
+      'isEvalError',
+      'isURIError',
     ] as const;
     const table = guards as unknown as Record<string, (value: unknown) => boolean>;
     for (const value of [revokedProxy({}), revokedProxy([]), revokedProxy(function () {})]) {
@@ -679,7 +823,12 @@ describe('guards on revoked proxies and Object.prototype key names', () => {
 
   test('toObject keeps a "__proto__" Map key as an own property', () => {
     const payload = { isAdmin: true };
-    const obj = toObject(new Map<string, unknown>([['__proto__', payload], ['b', 2]]))!;
+    const obj = toObject(
+      new Map<string, unknown>([
+        ['__proto__', payload],
+        ['b', 2],
+      ]),
+    )!;
     expect(Object.getPrototypeOf(obj)).toBe(Object.prototype);
     expect(Object.keys(obj)).toEqual(['__proto__', 'b']);
     expect((obj as { isAdmin?: unknown }).isAdmin).toBeUndefined();
@@ -705,11 +854,24 @@ describe('converters, validateSchema, DOM guards and isError on unusual objects'
     expect(toError(obj)!.message).toBe('[object Object]');
     expect(getTypeCategory(obj as unknown as string)).toBe('special');
     expect(validateSchema(obj, { a: 'string' }).errors).toEqual([
-      { path: 'root', expected: 'object', actual: 'object', message: 'Value could not be read (revoked proxy or throwing trap)' },
+      {
+        path: 'root',
+        expected: 'object',
+        actual: 'object',
+        message: 'Value could not be read (revoked proxy or throwing trap)',
+      },
     ]);
     expect(validateSchema(revokedProxy([]), ['number']).valid).toBe(false);
-    const getter = Object.defineProperty({}, 'a', { get() { throw new Error('boom'); }, enumerable: true });
-    expect(validateSchema(getter, { a: 'string' }).errors[0]).toMatchObject({ path: 'a', actual: 'unreadable' });
+    const getter = Object.defineProperty({}, 'a', {
+      get() {
+        throw new Error('boom');
+      },
+      enumerable: true,
+    });
+    expect(validateSchema(getter, { a: 'string' }).errors[0]).toMatchObject({
+      path: 'a',
+      actual: 'unreadable',
+    });
   });
 
   test('DOM guards return false for revoked proxies', () => {
@@ -717,10 +879,20 @@ describe('converters, validateSchema, DOM guards and isError on unusual objects'
     const names = ['Element', 'Node', 'Window', 'Document'];
     const saved = names.map((n) => [n, Object.getOwnPropertyDescriptor(g, n)] as const);
     class FakeNode {}
-    Object.assign(g, { Node: FakeNode, Element: class extends FakeNode {}, Document: class extends FakeNode {}, Window: class {} });
+    Object.assign(g, {
+      Node: FakeNode,
+      Element: class extends FakeNode {},
+      Document: class extends FakeNode {},
+      Window: class {},
+    });
     try {
       const proxy = revokedProxy({});
-      expect([guards.isElement(proxy), guards.isNode(proxy), guards.isWindow(proxy), guards.isDocument(proxy)]).toEqual([false, false, false, false]);
+      expect([
+        guards.isElement(proxy),
+        guards.isNode(proxy),
+        guards.isWindow(proxy),
+        guards.isDocument(proxy),
+      ]).toEqual([false, false, false, false]);
       expect(guards.isNode(new FakeNode())).toBe(true);
     } finally {
       for (const [n, d] of saved) {

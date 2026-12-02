@@ -1,4 +1,12 @@
-import { kindOfCore, fastKindOf, kindOfMany, getDetailedType, enableCache, disableCache, clearCache } from './core/kind-of';
+import {
+  kindOfCore,
+  fastKindOf,
+  kindOfMany,
+  getDetailedType,
+  enableCache,
+  disableCache,
+  clearCache,
+} from './core/kind-of';
 import type { TypeString } from './types';
 import { isType, assertType, ensureType } from './guards';
 
@@ -10,16 +18,16 @@ export function kindOf(value: unknown): string {
 }
 
 // Re-export all functions
-export { 
-  fastKindOf, 
-  kindOfMany, 
+export {
+  fastKindOf,
+  kindOfMany,
   getDetailedType,
   isType,
   assertType,
   ensureType,
   enableCache,
   disableCache,
-  clearCache
+  clearCache,
 };
 
 // Re-export all guards

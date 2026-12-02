@@ -2,7 +2,6 @@ export type { TypeName } from './constants';
 import { getNativeType } from './native-types';
 import { typedArrayName } from './brand';
 
-
 export interface DetailedType {
   type: string;
   constructor: string | null;
@@ -140,15 +139,43 @@ function functionName(fn: unknown): string | null {
 }
 
 const BUILT_IN_TYPES: ReadonlySet<string> = new Set([
-  'undefined', 'null', 'boolean', 'number', 'string', 'symbol', 'bigint',
-  'object', 'array', 'function', 'date', 'regexp', 'error',
-  'map', 'set', 'weakmap', 'weakset',
-  'int8array', 'uint8array', 'uint8clampedarray', 'int16array', 'uint16array',
-  'int32array', 'uint32array', 'float32array', 'float64array',
-  'bigint64array', 'biguint64array',
-  'promise', 'generatorfunction', 'asyncfunction', 'asyncgeneratorfunction',
-  'proxy', 'dataview', 'arraybuffer', 'sharedarraybuffer',
-  'arguments'
+  'undefined',
+  'null',
+  'boolean',
+  'number',
+  'string',
+  'symbol',
+  'bigint',
+  'object',
+  'array',
+  'function',
+  'date',
+  'regexp',
+  'error',
+  'map',
+  'set',
+  'weakmap',
+  'weakset',
+  'int8array',
+  'uint8array',
+  'uint8clampedarray',
+  'int16array',
+  'uint16array',
+  'int32array',
+  'uint32array',
+  'float32array',
+  'float64array',
+  'bigint64array',
+  'biguint64array',
+  'promise',
+  'generatorfunction',
+  'asyncfunction',
+  'asyncgeneratorfunction',
+  'proxy',
+  'dataview',
+  'arraybuffer',
+  'sharedarraybuffer',
+  'arguments',
 ]);
 
 function isBuiltInType(type: string): boolean {
@@ -170,7 +197,13 @@ export function clearCache(): void {
     typeCache = new WeakMap();
   }
 }
-const BOXABLE_TYPES: ReadonlySet<string> = new Set(['boolean', 'number', 'string', 'symbol', 'bigint']);
+const BOXABLE_TYPES: ReadonlySet<string> = new Set([
+  'boolean',
+  'number',
+  'string',
+  'symbol',
+  'bigint',
+]);
 
 /**
  * `kindOf(value) === type`, except that boxed primitives (`new String('x')`) do not
