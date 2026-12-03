@@ -926,3 +926,22 @@ describe('converters, validateSchema, DOM guards and isError on unusual objects'
     }
   });
 });
+
+describe('toPromise and toTypedArray edge cases', () => {
+  test('toPromise calls async functions like plain functions', async () => {
+    await expect(toPromise(async () => 42)).resolves.toBe(42);
+    const boom = new Error('boom');
+    await expect(
+      toPromise(async () => {
+        throw boom;
+      }),
+    ).rejects.toBe(boom);
+  });
+
+  test('toTypedArray returns null instead of throwing for impossible conversions', () => {
+    expect(toTypedArray(new ArrayBuffer(3), Int32Array)).toBeNull();
+    expect(toTypedArray([1, 2], BigInt64Array)).toBeNull();
+    expect(toTypedArray(new BigInt64Array([1n]), Int32Array)).toBeNull();
+    expect(Array.from(toTypedArray([1n, 2n], BigInt64Array) as BigInt64Array)).toEqual([1n, 2n]);
+  });
+});

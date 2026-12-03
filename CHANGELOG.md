@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `toPromise(fn)` calls a function and resolves to its result, but an `async` function was
+  not called: the promise resolved to the function itself. Async functions are now called
+  like other functions (a rejection becomes the promise's rejection). Generator functions
+  are still not called.
+- `toTypedArray` threw instead of returning `null` when the conversion is impossible: a
+  `RangeError` for an `ArrayBuffer` whose length is not a multiple of the element size
+  (`toTypedArray(new ArrayBuffer(3), Int32Array)`), and a `TypeError` for number elements
+  into a `BigInt64Array`/`BigUint64Array` or BigInt elements into a number array. It now
+  returns `null` for those, as it does for other unsupported input.
+
 ## [1.3.2] - 2026-12-03
 
 ### Documentation

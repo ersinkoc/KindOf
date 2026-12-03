@@ -241,6 +241,7 @@ export function toPromise(value: unknown): Promise<unknown> | null {
     case 'promise':
       return value as Promise<unknown>;
     case 'function':
+    case 'asyncfunction':
       try {
         const result = (value as (...args: any[]) => any)();
         return Promise.resolve(result);
@@ -275,7 +276,22 @@ export function toBuffer(value: unknown): Buffer | null {
   }
 }
 
+/**
+ * Converts an ArrayBuffer, an array or another typed array to `TypedArrayConstructor`.
+ * Returns null when that is impossible: other input types, an ArrayBuffer whose length is
+ * not a multiple of the element size, or number elements for a BigInt array (and the
+ * reverse).
+ */
 export function toTypedArray<T extends ArrayBufferView>(
+  value: unknown,
+  TypedArrayConstructor: new (length: number) => T,
+): T | null {
+  // The constructor throws a RangeError for a misaligned buffer and element assignment a
+  // TypeError when numbers and BigInts are mixed.
+  return readOr(() => convertToTypedArray(value, TypedArrayConstructor), null);
+}
+
+function convertToTypedArray<T extends ArrayBufferView>(
   value: unknown,
   TypedArrayConstructor: new (length: number) => T,
 ): T | null {
