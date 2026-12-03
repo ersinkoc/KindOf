@@ -293,7 +293,21 @@ Converts a value to a number or returns null if impossible.
 
 #### `toBoolean(value: unknown): boolean`
 
-Converts a value to a boolean using JavaScript truthiness rules.
+Converts a value to a boolean, reading strings and collections the way people mean them rather
+than by JavaScript truthiness:
+
+- strings: `false` for `''`, `'false'`, `'0'`, `'no'`, `'null'` and `'undefined'` (any case),
+  `true` for every other string
+- numbers: `false` for `0` and `NaN`
+- arrays: `true` when not empty; plain objects: `true` when they have own keys
+- `null` / `undefined`: `false`; boxed primitives are unboxed first; anything else uses `!!value`
+
+```typescript
+toBoolean('false'); // false
+toBoolean('yes'); // true
+toBoolean([]); // false
+toBoolean({ a: 1 }); // true
+```
 
 ## Migration from kind-of
 

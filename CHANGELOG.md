@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- README: `toBoolean()` was described as using JavaScript truthiness, but it reads `'false'`,
+  `'0'`, `'no'`, `'null'`, `'undefined'` and `''` as `false` and empty arrays/objects as `false`.
+  The section now lists the actual rules, with a tested example.
+
+
 ## [1.3.1] - 2026-12-02
 
 ### Internal

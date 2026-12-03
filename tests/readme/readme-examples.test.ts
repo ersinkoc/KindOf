@@ -217,6 +217,21 @@ describe('README examples', () => {
     clearCache();
     expect(kindOf(target)).toBe('widget');
   });
+
+  it('toBoolean', () => {
+    // README:begin
+    toBoolean('false'); // false
+    toBoolean('yes'); // true
+    toBoolean([]); // false
+    toBoolean({ a: 1 }); // true
+    // README:end
+    expect([toBoolean('false'), toBoolean('yes'), toBoolean([]), toBoolean({ a: 1 })]).toEqual([
+      false,
+      true,
+      false,
+      true,
+    ]);
+  });
 });
 
 describe('README drift guard', () => {
