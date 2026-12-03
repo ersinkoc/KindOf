@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-03
+
 ### Documentation
 
 - README: `toBoolean()` was described as using JavaScript truthiness, but it reads `'false'`,
