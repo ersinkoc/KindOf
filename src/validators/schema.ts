@@ -63,8 +63,8 @@ function validateValue(
       });
     }
   } else if (schema && typeof schema === 'object') {
-    // Object schema
-    if (typeof value !== 'object' || value === null) {
+    // Object schema (an array is not an object here, even with `partial` or `strict: false`)
+    if (typeof value !== 'object' || value === null || isArrayValue(value)) {
       errors.push({
         path: context.path || 'root',
         expected: 'object',

@@ -1,5 +1,10 @@
 export type SchemaType = string | SchemaObject | SchemaArray;
 
+/**
+ * An object schema. The value must be a non-null object that is not an array (arrays fail
+ * with `Expected object but got "array"`, also with `partial` or `strict: false`); each key
+ * is then validated against the value's property.
+ */
 export interface SchemaObject {
   [key: string]: SchemaType;
 }
@@ -32,6 +37,7 @@ export interface ValidationOptions {
    * Use `coerceType` before validating instead.
    */
   coerce?: boolean;
+  /** Allow keys of an object schema to be missing. The value must still be an object. */
   partial?: boolean;
   path?: string;
 }

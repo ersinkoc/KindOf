@@ -271,6 +271,9 @@ except that boxed primitives do not match primitive type names.
 Validates a value against a schema definition. Every schema key is checked against the
 value's property, whether own, inherited or a getter; with `strict` (the default) own
 enumerable keys not in the schema are errors; with `partial` missing keys are allowed.
+An object schema (such as `{ name: 'string' }` or `{}`) requires a non-array object: an
+array fails with `Expected object but got "array"`, also with `partial` or `strict: false`.
+Use an array schema (`[{ name: 'string' }]`) for arrays.
 The `coerce` option is deprecated and has no effect.
 
 #### `createValidator(schema: SchemaType, options?: ValidationOptions): (value: unknown) => ValidationResult`

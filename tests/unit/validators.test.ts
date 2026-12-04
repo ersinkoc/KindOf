@@ -249,6 +249,28 @@ describe('Schema Validation', () => {
         actual: 'string',
       });
     });
+
+    test('an object schema rejects arrays, also with partial or non-strict options', () => {
+      const arrayError = (path: string) => ({
+        path,
+        expected: 'object',
+        actual: 'array',
+        message: 'Expected object but got "array"',
+      });
+      expect(validateSchema([], { name: 'string' }, { partial: true })).toEqual({
+        valid: false,
+        errors: [arrayError('root')],
+      });
+      expect(validateSchema([], {})).toEqual({ valid: false, errors: [arrayError('root')] });
+      expect(validateSchema(['x'], { length: 'number' }, { strict: false }).errors).toEqual([
+        arrayError('root'),
+      ]);
+      expect(validateSchema({ a: [] }, { a: {} }).errors).toEqual([arrayError('a')]);
+
+      // Array schemas are unchanged
+      expect(validateSchema([{ n: 1 }], [{ n: 'number' }])).toEqual({ valid: true, errors: [] });
+      expect(validateSchema({}, {})).toEqual({ valid: true, errors: [] });
+    });
   });
 
   describe('createValidator', () => {

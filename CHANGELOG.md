@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `validateSchema` (and `createValidator`): an object schema now rejects arrays with
+  `Expected object but got "array"`. An array passed every object schema whose keys it did
+  not have to provide, e.g. `validateSchema([], { name: 'string' }, { partial: true })`,
+  `validateSchema([], {})` or `{ a: [] }` against `{ a: {} }` were valid. Array schemas are
+  unchanged.
+
 ### Fixed
 - `toPromise(fn)` calls a function and resolves to its result, but an `async` function was
   not called: the promise resolved to the function itself. Async functions are now called
