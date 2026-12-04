@@ -1,5 +1,13 @@
 import { kindOfCore, getDetailedType } from '../core/kind-of';
 
+/**
+ * Options for {@link inspect}. Leave an option out to use its default.
+ *
+ * As with Node's `util.inspect`, an option set to `undefined` is not replaced by its
+ * default: `depth`, `maxStringLength` and `breakLength` set to `undefined` mean no limit,
+ * and `maxArrayLength: undefined` prints arrays without elements but shows every Map and
+ * Set entry. `undefined` for a boolean option means `false`.
+ */
 export interface InspectOptions {
   depth?: number;
   /** Accepted for `util.inspect` compatibility; currently ignored (output is never colored). */
@@ -143,7 +151,7 @@ function inspectArray(
   }
 
   const joined = items.join(', ');
-  if (joined.length <= options.breakLength) {
+  if (fitsOnOneLine(joined, options)) {
     return `[${joined}]`;
   }
 
@@ -180,11 +188,16 @@ function inspectObject(
   }
 
   const joined = items.join(', ');
-  if (joined.length <= options.breakLength) {
+  if (fitsOnOneLine(joined, options)) {
     return `{${joined}}`;
   }
 
   return `{\n${items.map((item) => `  ${item}`).join(',\n')}\n}`;
+}
+
+// Written as "not longer than" so that `breakLength: undefined` never breaks, as in util.inspect.
+function fitsOnOneLine(joined: string, options: Required<InspectOptions>): boolean {
+  return !(joined.length > options.breakLength);
 }
 
 function inspectFunction(fn: (...args: any[]) => any, _options: Required<InspectOptions>): string {

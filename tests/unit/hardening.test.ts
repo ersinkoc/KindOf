@@ -3,6 +3,7 @@
  * values, guard/kindOf agreement, converters on unusual input and plugin bookkeeping.
  */
 import * as vm from 'vm';
+import * as util from 'util';
 import { EventEmitter } from 'events';
 import { Readable } from 'stream';
 import {
@@ -653,6 +654,40 @@ describe('inspect', () => {
       '[bare]',
     );
     expect(inspectType(new Boolean(true))).toContain('Type: boolean');
+  });
+
+  test('options set to undefined behave like util.inspect (no default is filled in)', () => {
+    const unset = undefined as any;
+    const flat = (s: string) => s.replace(/\s+/g, '');
+    const wide = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`key${i}`, `value${i}`]));
+
+    // breakLength: undefined never breaks on length (it used to always break).
+    expect(inspect({ a: 1 }, { breakLength: unset })).toBe('{a: 1}');
+    expect(inspect(wide, { breakLength: unset })).not.toContain('\n');
+    expect(util.inspect(wide, { breakLength: unset })).not.toContain('\n');
+    expect(inspect(wide)).toContain('\n');
+    expect(inspect({ a: 1 }, { breakLength: 0 })).toBe('{\n  a: 1\n}');
+
+    // depth / maxStringLength: undefined mean no limit; maxArrayLength: undefined prints
+    // arrays without elements but every Map/Set entry. Same content as util.inspect.
+    const cases: Array<[unknown, Record<string, unknown>]> = [
+      [{ a: { b: { c: { d: { e: 1 } } } } }, { depth: unset }],
+      ['x'.repeat(300), { maxStringLength: unset }],
+      [[1, 2, 3], { maxArrayLength: unset }],
+      [new Set([1, 2, 3]), { maxArrayLength: unset }],
+      [
+        new Map([
+          [1, 'a'],
+          [2, 'b'],
+        ]),
+        { maxArrayLength: unset },
+      ],
+      [{ b: 1, a: 2 }, { sorted: unset }],
+      [{ a: [1, 2] }, { compact: unset, showHidden: unset, colors: unset, getters: unset }],
+    ];
+    for (const [value, options] of cases) {
+      expect(flat(inspect(value, options))).toBe(flat(util.inspect(value, options)));
+    }
   });
 });
 

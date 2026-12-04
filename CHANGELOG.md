@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `inspect(value, { breakLength: undefined })` put every array and object on several lines,
+  even `{ a: 1 }`. It now keeps them on one line, as Node's `util.inspect` does. Other options
+  set to `undefined` already behaved like `util.inspect` and are unchanged: `depth` and
+  `maxStringLength` have no limit, and `maxArrayLength: undefined` prints arrays without
+  elements but shows every Map and Set entry. Leave an option out to use its default.
+
 ## [1.3.3] - 2026-12-04
 
 ### Changed
