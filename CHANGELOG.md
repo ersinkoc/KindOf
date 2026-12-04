@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-04
+
 ### Fixed
 - `inspect(value, { breakLength: undefined })` put every array and object on several lines,
   even `{ a: 1 }`. It now keeps them on one line, as Node's `util.inspect` does. Other options
