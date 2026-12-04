@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-04
+
 ### Changed
 - `validateSchema` (and `createValidator`): an object schema now rejects arrays with
   `Expected object but got "array"`. An array passed every object schema whose keys it did
